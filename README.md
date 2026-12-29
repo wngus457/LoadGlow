@@ -1,6 +1,3 @@
-<!-- sparkle-sign-warning:
-IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires updating signatures in appcasts that reference this file! This will involve re-running generate_appcast or sign_update.
--->
 <p align="center">
   <img src="docs/icon.png" width="128" alt="LoadGlow app icon">
 </p>
@@ -9,7 +6,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 
 <p align="center">English | <a href="README.ko.md">한국어</a> | <a href="README.ja.md">日本語</a></p>
 
-A macOS menu bar app that shows CPU, memory, and AI usage at a glance. The heavier the use, the further color spreads from the middle of each menu bar icon.
+A macOS menu bar app that shows CPU, memory, and AI usage at a glance. The heavier the use, the more color its menu bar icons show.
 
 **[Download for macOS](https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.dmg)** (Apple silicon and Intel)
 
@@ -19,12 +16,12 @@ A macOS menu bar app that shows CPU, memory, and AI usage at a glance. The heavi
 
 ### Menu bar
 
-<img src="docs/menubar.png" width="720" alt="Menu bar icons when idle, at medium load, and busy, from left to right. The busier it is, the wider the color spreads">
+<img src="docs/menubar.png" width="720" alt="Menu bar icons when idle, at medium load, and busy, from left to right. The busier it is, the more color the icons show">
 
 From left to right: idle, medium load, and busy. The top row is a dark menu bar and the bottom row a light one.
 
 - **CPU (pink) and memory (blue):** the higher the usage, the wider the color spreads from the middle. Updated every 2 seconds.
-- **Claude (spark in a circle, orange) and Codex (spark in brackets, white or black):** the more tokens used in the last minute, the further color spreads outward from the spark. The number beside it is how much of a limit is used. For each AI, you choose the 5-hour or the weekly limit. Color and number measure different things, so icons with the same number can have different colors, as in the picture.
+- **Claude (orange tokens) and Codex (white or black tokens):** the more tokens used in the last minute, the more of the stack lights up, from the bottom. The number beside it is how much of a limit is used. For each AI, you choose the 5-hour or the weekly limit. The stack and the number measure different things, so the same number can come with a different stack, as in the picture.
 - Choose which items to show at the bottom of the panel. With all of them off, only a chip icon stays. An AI that is not connected is not shown.
 
 ### When you click the menu bar
@@ -112,4 +109,4 @@ swift test
 
 [MIT](LICENSE). Updates use [Sparkle](https://sparkle-project.org), which has its own [license](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE).
 
-Claude and Codex are trademarks of Anthropic and OpenAI. This app uses the names only to say whose usage is shown. The spark icons were drawn for this app and are not either company's logo.
+Claude and Codex are trademarks of Anthropic and OpenAI. This app uses the names only to say whose usage is shown. The token icons were drawn for this app and are not either company's logo.

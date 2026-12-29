@@ -13,6 +13,8 @@ struct LoadGlowApp: App {
     @AppStorage("claudeInMenuBar") private var showsClaude = true
     @AppStorage("codexInMenuBar") private var showsCodex = true
 
+    init() { Task { await offerToRemoveInstaller() } }
+
     var body: some Scene {
         MenuBarExtra {
             Panel(accounts: [claude, codex], agents: agents, updater: updater)
@@ -36,10 +38,10 @@ struct LoadGlowApp: App {
         }
         for (account, isShown) in [(claude, showsClaude), (codex, showsCodex)] where isShown && account.hasReading {
             let usage = account.usage, limit = usage?.shown(for: account.limit) ?? account.limit
-            readings.append(Reading(name: localized("\(account.ai.name) \(usage?.name(of: limit) ?? limit.name) limit"), icon: account.ai.icon,
+            readings.append(Reading(name: localized("\(account.ai.name) \(usage?.name(of: limit) ?? limit.name) limit"), icon: TokenStack.icon,
                                     text: usage?[limit].map { "\(percent($0))%" } ?? "–",
                                     glow: (agents.activity(of: account.ai), account.ai.color),
-                                    restingColor: account.ai.restingColor))
+                                    restingColor: account.ai.restingColor, isStack: true))
         }
         return readings
     }
@@ -53,6 +55,8 @@ struct Reading {
     /// Spreads color from the middle of the icon; the higher the level, the further it reaches.
     let glow: (level: Double, color: NSColor)
     var restingColor = NSColor.labelColor
+    /// Lights whole tokens from the bottom up instead of spreading.
+    var isStack = false
 }
 
 func percent(_ fraction: Double) -> Int { Int((min(max(fraction, 0), 1) * 100).rounded()) }
@@ -78,7 +82,7 @@ func glowStrength(at distance: Double, level: Double) -> Double {
     return min(max((level * (1 + softEdge) - distance) / softEdge, 0), 1)
 }
 
-private func draw(_ icon: NSImage, in rect: NSRect, glow: (level: Double, color: NSColor), restingColor: NSColor) {
+private func draw(_ icon: NSImage, in rect: NSRect, glow: (level: Double, color: NSColor), restingColor: NSColor, isStack: Bool) {
     let shades = stride(from: 0.0, through: 1.0, by: 0.1).map {
         glow.color.withAlphaComponent(glowStrength(at: $0, level: glow.level)).cgColor
     }
@@ -92,13 +96,18 @@ private func draw(_ icon: NSImage, in rect: NSRect, glow: (level: Double, color:
     context.setFillColor(restingColor.cgColor)
     context.fill(rect)
 
-    // Stretched to the icon's shape, so a wide icon fills as evenly as a square one.
-    context.saveGState()
-    context.translateBy(x: rect.midX, y: rect.midY)
-    context.scaleBy(x: rect.width / 2, y: rect.height / 2)
-    context.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: 1,
-                               options: .drawsAfterEndLocation)
-    context.restoreGState()
+    if isStack {
+        context.setFillColor(glow.color.cgColor)
+        context.fill(NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * TokenStack.litHeight(at: glow.level)))
+    } else {
+        // Stretched to the icon's shape, so a wide icon fills as evenly as a square one.
+        context.saveGState()
+        context.translateBy(x: rect.midX, y: rect.midY)
+        context.scaleBy(x: rect.width / 2, y: rect.height / 2)
+        context.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: 1,
+                                   options: .drawsAfterEndLocation)
+        context.restoreGState()
+    }
 
     // Cut the painted square to the icon's shape. A layer also clears the half-covered pixels at its edges.
     context.setBlendMode(.destinationIn)
@@ -126,7 +135,7 @@ func menuBarImage(_ readings: [Reading]) -> NSImage {
     let drawn = readings.map { reading in
         (icon: reading.icon(iconSize),
          text: NSAttributedString(string: reading.text, attributes: [.font: font, .foregroundColor: NSColor.labelColor]),
-         glow: reading.glow, restingColor: reading.restingColor)
+         glow: reading.glow, restingColor: reading.restingColor, isStack: reading.isStack)
     }
     // Room for two digits at all times, so the menu bar does not shift between 9% and 10%.
     let minTextWidth = NSAttributedString(string: "00%", attributes: [.font: font]).size().width
@@ -145,7 +154,7 @@ func menuBarImage(_ readings: [Reading]) -> NSImage {
                 let middle = height - height / CGFloat(rows) * (CGFloat(row) + 0.5)
                 let size = cell.icon.size
                 draw(cell.icon, in: NSRect(x: x + (column.iconWidth - size.width) / 2, y: middle - size.height / 2,
-                                           width: size.width, height: size.height), glow: cell.glow, restingColor: cell.restingColor)
+                                           width: size.width, height: size.height), glow: cell.glow, restingColor: cell.restingColor, isStack: cell.isStack)
                 cell.text.draw(at: NSPoint(x: x + column.iconWidth + iconGap, y: middle - cell.text.size().height / 2))
             }
             x += column.iconWidth + iconGap + column.textWidth + columnGap

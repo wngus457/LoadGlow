@@ -20,10 +20,13 @@ for item in "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app" "
   codesign --force --options runtime --timestamp --sign "$identity" "$item"
 done
 
-mkdir "$release" "$contents"
+mkdir -p "$release" "$contents/.background"
 ditto "$app" "$contents/LoadGlow.app"
 ln -s /Applications "$contents/Applications"
-hdiutil create -volname LoadGlow -srcfolder "$contents" -format UDZO "$dmg"
+# How the window looks in Finder: its size, the icon positions, and the background.
+cp Installer/background.tiff "$contents/.background/"
+cp Installer/DS_Store "$contents/.DS_Store"
+hdiutil create -volname LoadGlow -srcfolder "$contents" -fs HFS+ -format UDZO "$dmg"
 rm -rf "$contents"
 codesign --timestamp --sign "$identity" "$dmg"
 

@@ -1,6 +1,6 @@
 # AGENTS.md — LoadGlow
 
-CPU·메모리·AI(Claude, Codex) 사용량을 보여주는 macOS 메뉴바 앱. 많이 쓸수록 아이콘 가운데서 색이 번진다.
+CPU·메모리·AI(Claude, Codex) 사용량을 보여주는 macOS 메뉴바 앱. 많이 쓸수록 아이콘에 색이 찬다.
 Swift + SwiftUI `MenuBarExtra`, SwiftPM. 외부 의존성은 업데이트용 Sparkle 하나뿐이다. 사용자 문서: `README.md`(영어), `README.ko.md`, `README.ja.md`. 내용을 바꾸면 셋 다 고친다.
 
 ## 규칙
@@ -34,10 +34,11 @@ open build/LoadGlow.app     # 실행
 | `AccountRow.swift` | AI별 계정·한도·세션 화면 |
 | `AIIcon.swift` | AI별 아이콘과 색 |
 | `Updater.swift` | Sparkle로 새 버전 확인·설치. 하루에 한 번 |
+| `InstallerCleanup.swift` | 설치 뒤 처음 실행할 때 열려 있는 LoadGlow DMG를 휴지통으로 옮길지 묻기 |
 | `Localized.swift` | 표시 언어 고르기, 문구 찾기(`localized`) |
 | `Style.swift` | 번지는 색(`Stain`), 버튼(`QuietButton`), 행 강조 |
 
-화면 문구는 `Localization/{en,ko,ja}.lproj/Localizable.strings`, 앱 아이콘은 `AppIcon.icns`, `Info.plist`는 `build-app.sh` 안에 있다.
+화면 문구는 `Localization/{en,ko,ja}.lproj/Localizable.strings`, 앱 아이콘은 `AppIcon.icns`, DMG 창의 배경과 배치는 `Installer/`(`DS_Store`는 Python `ds_store`로 만든 파일. 볼륨 이름 `LoadGlow`와 파일 이름이 바뀌면 다시 만든다), `Info.plist`는 `build-app.sh` 안에 있다.
 
 ## 정한 동작
 
@@ -51,11 +52,11 @@ open build/LoadGlow.app     # 실행
 - **앱에서 로그인을 직접 실행하지 않는다.** Anthropic은 다른 앱이 Claude 로그인을 제공하는 것을 금지한다. 명령만 복사해 주고 사용자가 터미널에서 실행한다.
 - 메뉴바 항목은 하나씩 끌 수 있다(기본은 모두 켬). 모두 꺼도 팝오버를 열 수 있게 칩 아이콘은 남긴다.
   AI 토글은 연결된 AI만 보여준다.
-- AI 아이콘 색과 세션 행의 번짐은 **최근 1분 토큰** 기준이다. 한도 %나 누적 토큰이 아니다.
+- AI 아이콘(토큰 더미)의 켜진 개수와 세션 행의 번짐은 **최근 1분 토큰** 기준이다. 한도 %나 누적 토큰이 아니다.
   눈금은 로그 단위로 500 이하 0, 5만 이상 1이다(`tokenActivity`).
 - 토큰은 입력 + 출력 + 캐시 쓰기다. 캐시 읽기는 뺀다. 단위는 k, m으로 표시한다.
-- 색: CPU 분홍, 메모리 파랑, Claude `#D97757`, Codex 흑백(평소 흐리게).
-- **Claude와 OpenAI 로고, 비슷한 모양은 쓰지 않는다.** 두 회사의 상표 규정이 색 변경을 금지한다. 직접 그린 불꽃 아이콘을 쓴다: 열린 원이 감싸면 Claude, 코드 괄호가 감싸면 Codex.
+- 색: CPU 분홍, 메모리 파랑, Claude `#D97757`, Codex 흑백. 꺼진 토큰은 같은 색으로 흐리게.
+- **Claude와 OpenAI 로고, 비슷한 모양은 쓰지 않는다.** 색을 그대로 써도 두 회사의 허락이 필요하다. 직접 그린 토큰 더미(`TokenStack`)를 쓰고 Claude와 Codex는 색으로 구분한다. 팝오버에서는 모두 켜진 모양이다.
 - 팝오버는 처음 열 때만 스피너를 보여준다. 다시 열면 이전 목록을 두고 새 값으로 바꾼다.
 - 마우스가 목록 위에 있으면 순서를 고정한다. 잘못된 앱을 종료하지 않게 하려는 것이다.
 - LoadGlow 자신과 `/System/Library/` 아래의 앱(Finder, Dock 등)은 목록에서 뺀다.

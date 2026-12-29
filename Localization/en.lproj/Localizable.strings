@@ -56,3 +56,10 @@
 "Version %@" = "Version %@";
 "Check for Updates" = "Check for Updates";
 "Update to %@" = "Update to %@";
+
+/* After installing */
+"Move the installer to the Trash?" = "Move the installer to the Trash?";
+"LoadGlow is installed, so you no longer need the file you downloaded." = "LoadGlow is installed, so you no longer need the file you downloaded.";
+"Move to Trash" = "Move to Trash";
+"Keep" = "Keep";
+"Could not move the installer to the Trash." = "Could not move the installer to the Trash.";

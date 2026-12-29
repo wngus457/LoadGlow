@@ -25,7 +25,7 @@ struct AccountRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
-                Image(nsImage: account.ai.icon(size: 18))
+                Image(nsImage: TokenStack.icon(size: 18))
                     .foregroundStyle(Color(nsColor: account.ai.color))
                     .frame(width: 22)
                     .accessibilityHidden(true)

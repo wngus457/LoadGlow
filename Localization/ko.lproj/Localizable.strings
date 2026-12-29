@@ -56,3 +56,10 @@
 "Version %@" = "버전 %@";
 "Check for Updates" = "업데이트 확인";
 "Update to %@" = "%@ 버전으로 업데이트";
+
+/* After installing */
+"Move the installer to the Trash?" = "설치 파일을 휴지통으로 옮길까요?";
+"LoadGlow is installed, so you no longer need the file you downloaded." = "LoadGlow를 설치했으므로 내려받은 파일은 이제 필요 없습니다.";
+"Move to Trash" = "휴지통으로 옮기기";
+"Keep" = "그대로 두기";
+"Could not move the installer to the Trash." = "설치 파일을 휴지통으로 옮기지 못했습니다.";

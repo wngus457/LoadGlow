@@ -142,4 +142,10 @@ final class AITests: XCTestCase {
         XCTAssertEqual(tokenActivity(perMinute: 50000), 1, accuracy: 0.0001)
         XCTAssertEqual(tokenActivity(perMinute: 900_000), 1)
     }
+
+    func testAnyUseLightsAToken() {
+        XCTAssertEqual([0, 0.01, 0.25, 0.26, 0.75, 1, 2].map(TokenStack.lit), [0, 1, 1, 2, 3, 4, 4])
+        XCTAssertEqual(TokenStack.litHeight(at: 0), 0)
+        XCTAssertGreaterThan(TokenStack.litHeight(at: 1), 0.93)
+    }
 }

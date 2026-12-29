@@ -56,3 +56,10 @@
 "Version %@" = "バージョン %@";
 "Check for Updates" = "アップデートを確認";
 "Update to %@" = "%@にアップデート";
+
+/* After installing */
+"Move the installer to the Trash?" = "インストール用のファイルをゴミ箱に入れますか？";
+"LoadGlow is installed, so you no longer need the file you downloaded." = "LoadGlowはインストール済みのため、ダウンロードしたファイルはもう必要ありません。";
+"Move to Trash" = "ゴミ箱に入れる";
+"Keep" = "残す";
+"Could not move the installer to the Trash." = "インストール用のファイルをゴミ箱に入れられませんでした。";

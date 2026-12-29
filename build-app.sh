@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "${0:A:h}"
 # Raise this for every release. Installed apps update only to a higher version.
-version=1.0.1
+version=1.0.2
 
 swift build -c release "$@"
 app=build/LoadGlow.app
