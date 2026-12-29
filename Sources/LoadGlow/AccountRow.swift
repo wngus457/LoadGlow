@@ -15,8 +15,7 @@ struct AccountRow: View {
         if !account.isInstalled { return "설치한 뒤 이 앱을 다시 여세요" }
         return switch account.connection {
         case .connected: account.email ?? "API 키로 연결됨"
-        case .disconnected: "연결 안 됨"
-        case .connecting: "브라우저에서 로그인을 마치세요"
+        case .disconnected: account.awaitsLogin ? "복사한 명령을 터미널에 붙여 넣으세요" : "연결 안 됨"
         case .unknown: "확인 중"
         }
     }
@@ -24,8 +23,8 @@ struct AccountRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
-                Image(nsImage: account.ai.logo(size: 18))
-                    .foregroundStyle(Color(nsColor: account.ai.logoColor))
+                Image(nsImage: account.ai.icon(size: 18))
+                    .foregroundStyle(Color(nsColor: account.ai.color))
                     .frame(width: 22)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
@@ -55,7 +54,7 @@ struct AccountRow: View {
                 .background(alignment: .topLeading) {
                     // The same scale and color as the menu bar icon: how fast tokens are used now, not the total.
                     Stain(shares: sessions.map { tokenActivity(perMinute: $0.lastMinute) },
-                          color: Color(nsColor: account.ai.logoColor), reach: 320,
+                          color: Color(nsColor: account.ai.color), reach: 320,
                           depth: account.ai == .codex ? 0.5 : 1)
                 }
         }
@@ -120,11 +119,10 @@ struct AccountRow: View {
                     .buttonStyle(QuietButton(isRaised: isPointed))
                     .accessibilityLabel("\(account.ai.name) 연결 해제")
             case .disconnected:
-                Button("웹으로 연결") { Task { await account.connect() } }
+                Button(account.awaitsLogin ? "다시 복사" : "로그인 명령 복사") { account.copyLoginCommand() }
                     .buttonStyle(QuietButton(isRaised: true))
-                    .accessibilityLabel("\(account.ai.name) 웹으로 연결")
-            case .connecting:
-                Button("취소") { account.cancelConnect() }.buttonStyle(QuietButton(isRaised: true))
+                    .help("복사한 명령을 터미널에 붙여 넣으면 로그인할 수 있습니다.")
+                    .accessibilityLabel("\(account.ai.name) 로그인 명령 복사")
             case .unknown: EmptyView()
             }
         }

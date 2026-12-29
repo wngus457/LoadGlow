@@ -31,7 +31,7 @@ open build/LoadGlow.app     # 실행
 | `AgentLogs.swift` | Claude·Codex 세션 로그에서 토큰 집계. 3초마다 |
 | `AIAccount.swift` | CLI 실행, 로그인 상태, 한도 사용률, 연결·해제 |
 | `AccountRow.swift` | AI별 계정·한도·세션 화면 |
-| `AILogo.swift` | 로고와 브랜드 색 |
+| `AIIcon.swift` | AI별 아이콘과 색 |
 | `Style.swift` | 번지는 색(`Stain`), 버튼(`QuietButton`), 행 강조 |
 
 앱 아이콘은 `AppIcon.icns`, `Info.plist`는 `build-app.sh` 안에 있다.
@@ -43,12 +43,14 @@ open build/LoadGlow.app     # 실행
   선택 버튼은 두 한도가 모두 있을 때만 보여준다. 고른 한도가 없는 계정이면 있는 한도를 표시한다. Codex 주간은 7일 이상인 한도 중 가장 긴 것(무료 요금제는 30일)이다.
 - **로그인은 앱 전용이다.** `~/Library/Application Support/LoadGlow/{claude,codex}`를 `CLAUDE_CONFIG_DIR`·`CODEX_HOME`으로 넘긴다.
   사용자의 `~/.claude*`·`~/.codex` 로그인은 읽거나 바꾸지 않는다. 그 폴더에서는 세션 로그만 읽는다.
+- **앱에서 로그인을 직접 실행하지 않는다.** Anthropic은 다른 앱이 Claude 로그인을 제공하는 것을 금지한다. 명령만 복사해 주고 사용자가 터미널에서 실행한다.
 - 메뉴바 항목은 하나씩 끌 수 있다(기본은 모두 켬). 모두 꺼도 팝오버를 열 수 있게 칩 아이콘은 남긴다.
   AI 토글은 연결된 AI만 보여준다.
 - AI 아이콘 색과 세션 행의 번짐은 **최근 1분 토큰** 기준이다. 한도 %나 누적 토큰이 아니다.
   눈금은 로그 단위로 500 이하 0, 5만 이상 1이다(`tokenActivity`).
 - 토큰은 입력 + 출력 + 캐시 쓰기다. 캐시 읽기는 뺀다. 단위는 k, m으로 표시한다.
-- 색: CPU 분홍, 메모리 파랑, Claude `#D97757`, Codex 흑백(평소 흐리게). Codex 로고는 OpenAI 로고를 쓴다.
+- 색: CPU 분홍, 메모리 파랑, Claude `#D97757`, Codex 흑백(평소 흐리게).
+- **Claude와 OpenAI 로고, 비슷한 모양은 쓰지 않는다.** 두 회사의 상표 규정이 색 변경을 금지한다. 직접 그린 말풍선(Claude)과 터미널 창(Codex)을 쓴다.
 - 팝오버는 처음 열 때만 스피너를 보여준다. 다시 열면 이전 목록을 두고 새 값으로 바꾼다.
 - 마우스가 목록 위에 있으면 순서를 고정한다. 잘못된 앱을 종료하지 않게 하려는 것이다.
 - LoadGlow 자신과 `/System/Library/` 아래의 앱(Finder, Dock 등)은 목록에서 뺀다.

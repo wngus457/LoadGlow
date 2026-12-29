@@ -35,9 +35,9 @@ struct LoadGlowApp: App {
         }
         for (account, isShown) in [(claude, showsClaude), (codex, showsCodex)] where isShown && account.hasReading {
             let usage = account.usage, limit = usage?.shown(for: account.limit) ?? account.limit
-            readings.append(Reading(name: "\(account.ai.name) \(usage?.name(of: limit) ?? limit.name) 한도", icon: account.ai.logo,
+            readings.append(Reading(name: "\(account.ai.name) \(usage?.name(of: limit) ?? limit.name) 한도", icon: account.ai.icon,
                                     text: usage?[limit].map { "\(percent($0))%" } ?? "–",
-                                    glow: (agents.activity(of: account.ai), account.ai.logoColor),
+                                    glow: (agents.activity(of: account.ai), account.ai.color),
                                     restingColor: account.ai.restingColor))
         }
         return readings
@@ -245,7 +245,7 @@ struct AccountToggle: View {
         if account.hasReading {
             // Black and white is lighter here, or it would hide the text on top.
             MenuBarToggle(account.ai.name, key: "\(account.ai)",
-                          color: Color(nsColor: account.ai.logoColor).opacity(account.ai == .codex ? 0.6 : 1))
+                          color: Color(nsColor: account.ai.color).opacity(account.ai == .codex ? 0.6 : 1))
         }
     }
 }

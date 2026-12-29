@@ -22,6 +22,18 @@ final class AITests: XCTestCase {
         XCTAssertEqual(Usage(fiveHours: 0.1).shown(for: .week), .fiveHours)
     }
 
+    func testLoginCommandSurvivesTheShell() throws {
+        // The shell must hand over the folder unchanged, or the login would land somewhere the app does not look.
+        let home = "/tmp/It's a \"$HOME\" folder"
+        let shell = Process(), output = Pipe()
+        shell.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        shell.arguments = ["-fc", AI.claude.loginCommand(executable: "/usr/bin/printenv", home: home)
+            .replacingOccurrences(of: "auth login", with: "CLAUDE_CONFIG_DIR")]
+        shell.standardOutput = output
+        try shell.run()
+        XCTAssertEqual(String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self), home + "\n")
+    }
+
     func testConnectionComesFromLoginStatus() {
         XCTAssertEqual(AIAccount.login(of: .claude, from: #"{"loggedIn":true,"email":"a@b.c"}"#).0, .connected)
         XCTAssertEqual(AIAccount.login(of: .claude, from: #"{"loggedIn":false}"#).0, .disconnected)

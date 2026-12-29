@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// The limit whose usage the menu bar shows.
 enum LimitChoice: String, CaseIterable {
@@ -58,11 +58,18 @@ enum AI {
 
     var name: String { self == .claude ? "Claude" : "Codex" }
     var tool: String { self == .claude ? "Claude Code" : "Codex" }
-    fileprivate var login: [String] { self == .claude ? ["auth", "login"] : ["login"] }
     fileprivate var logout: [String] { self == .claude ? ["auth", "logout"] : ["logout"] }
     /// The app's own settings folder for the tool. Each folder has its own login, so the one in Terminal is never touched.
     fileprivate var home: URL {
         URL.applicationSupportDirectory.appendingPathComponent("LoadGlow/\(self)")
+    }
+
+    fileprivate var homeVariable: String { self == .claude ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME" }
+
+    /// For Terminal. Names the tool by its full path, because the user's shell may have an alias with another folder.
+    func loginCommand(executable: String, home: String) -> String {
+        func quoted(_ path: String) -> String { "'" + path.replacingOccurrences(of: "'", with: #"'\''"#) + "'" }
+        return "env \(homeVariable)=\(quoted(home)) \(quoted(executable)) \(self == .claude ? "auth login" : "login")"
     }
 
     /// Apps opened from Finder do not get the shell's PATH, so look in the usual install folders.
@@ -80,7 +87,7 @@ enum AI {
 /// The app's own login to one AI, made and kept by that AI's command-line tool.
 @MainActor
 final class AIAccount: ObservableObject {
-    enum Connection { case unknown, connected, disconnected, connecting }
+    enum Connection { case unknown, connected, disconnected }
 
     @Published private(set) var connection = Connection.unknown
     /// The email of the connected account. Nil when not connected, or when the login has none.
@@ -88,6 +95,8 @@ final class AIAccount: ObservableObject {
     /// Nil until read, or if reading failed.
     @Published private(set) var usage: Usage?
     @Published private(set) var problem: String?
+    /// Set once the login command is copied, until the login arrives.
+    @Published private(set) var awaitsLogin = false
     /// The limit the user wants in the menu bar. Kept while the current login does not have it.
     @Published var limit: LimitChoice {
         didSet { UserDefaults.standard.set(limit.rawValue, forKey: "\(ai)Limit") }
@@ -100,7 +109,6 @@ final class AIAccount: ObservableObject {
     private let executable: URL?
     private var askedAt: Date?
     private var isUpdating = false
-    private var login: Process?
     private var task: Task<Void, Never>?
 
     init(_ ai: AI) {
@@ -119,7 +127,7 @@ final class AIAccount: ObservableObject {
     /// Each question starts a command, so usage is read only when it may have moved.
     /// Opening the panel also checks the login, which can expire.
     func update(panelOpened: Bool = false) async {
-        guard isInstalled, !isUpdating, connection != .connecting else { return }
+        guard isInstalled, !isUpdating else { return }
         isUpdating = true
         defer { isUpdating = false }
 
@@ -130,17 +138,17 @@ final class AIAccount: ObservableObject {
         // Codex answers in a tenth of a second and leaves no sign of recent use, so it is always asked.
         let wasUsed = askedAt.map { lastUse > $0 } ?? true || ai == .codex
         let isDue = age > 900 || age > 300 && wasUsed
-        guard isDue || panelOpened else { return }
+        guard isDue || panelOpened || awaitsLogin else { return }
 
         let status = switch ai {
         case .claude: await run(["auth", "status", "--json"])?.output
         case .codex: await askCodex("account/read")
         }
-        guard connection != .connecting else { return }
         let (newConnection, newEmail) = Self.login(of: ai, from: status)
         let isChanged = newConnection != connection || newEmail != email
         connection = newConnection
         email = newEmail
+        if newConnection == .connected { awaitsLogin = false }
         guard isDue || isChanged else { return }
 
         askedAt = Date()
@@ -159,23 +167,12 @@ final class AIAccount: ObservableObject {
         usage = answer
     }
 
-    /// Opens the browser and waits for the login to finish there.
-    func connect() async {
-        guard connection == .disconnected else { return }
-        connection = .connecting
-        problem = nil
-        let result = await run(ai.login, timeout: 600) { self.login = $0 }
-        let wasCancelled = login == nil
-        login = nil
-        if !wasCancelled, result?.succeeded != true {
-            problem = "연결하지 못했습니다. \(result?.lastError ?? "다시 시도하세요.")"
-        }
-        await refreshAfterChange()
-    }
-
-    func cancelConnect() {
-        login?.terminate()
-        login = nil
+    /// The app only hands over the command. Anthropic does not let other apps offer Claude's login, so the user runs it.
+    func copyLoginCommand() {
+        guard let executable else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(ai.loginCommand(executable: executable.path, home: ai.home.path), forType: .string)
+        awaitsLogin = true
     }
 
     func disconnect() async {
@@ -263,18 +260,16 @@ final class AIAccount: ObservableObject {
         var lastError: String? { errors.split(separator: "\n").last.map(String.init) }
     }
 
-    private func run(_ arguments: [String], timeout: Double = 30,
-                     started: (Process) -> Void = { _ in }) async -> Answer? {
+    private func run(_ arguments: [String]) async -> Answer? {
         guard let process = makeProcess(arguments) else { return nil }
         let output = Pipe(), errors = Pipe()
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
         process.standardError = errors
         guard (try? process.run()) != nil else { return nil }
-        started(process)
 
         let limit = Task {
-            try await Task.sleep(for: .seconds(timeout))
+            try await Task.sleep(for: .seconds(30))
             process.terminate()
         }
         defer { limit.cancel() }
@@ -298,7 +293,7 @@ final class AIAccount: ObservableObject {
         var environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("CLAUDE") && !$0.key.hasPrefix("CODEX") }
         // Codex from npm is a script that needs node from the same folders.
         environment["PATH"] = (AI.toolFolders + ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]).joined(separator: ":")
-        environment[ai == .claude ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME"] = ai.home.path
+        environment[ai.homeVariable] = ai.home.path
         process.environment = environment
         return process
     }
