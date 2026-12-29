@@ -8,6 +8,8 @@
 
 A macOS menu bar app that shows CPU, memory, and AI usage at a glance. The heavier the use, the further color spreads from the middle of each menu bar icon.
 
+**[Download for macOS](https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.zip)**
+
 > This is an unofficial app. It is not made, endorsed, or supported by Anthropic or OpenAI.
 
 ## Screens
@@ -49,7 +51,7 @@ LoadGlow is available in English, Korean, and Japanese. It uses Korean or Japane
 
 ## Install
 
-Download `LoadGlow.zip` from the [latest release](https://github.com/wngus457/LoadGlow/releases/latest), unzip it, move `LoadGlow.app` to your Applications folder, and open it. The app is notarized by Apple.
+[Download LoadGlow.zip](https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.zip), unzip it, move `LoadGlow.app` to your Applications folder, and open it. The app is notarized by Apple.
 
 ### Build it yourself
 

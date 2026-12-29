@@ -8,6 +8,8 @@
 
 CPU、メモリ、AIの使用量がひと目でわかるmacOSのメニューバーアプリです。使用量が多いほど、メニューバーのアイコンの中央から色が広がります。
 
+**[macOS版をダウンロード](https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.zip)**
+
 > AnthropicおよびOpenAIとは関係のない非公式アプリです。両社が制作・保証するものではありません。
 
 ## 画面
@@ -49,7 +51,7 @@ CPU、メモリ、AIの使用量がひと目でわかるmacOSのメニューバ�
 
 ## インストール
 
-[最新リリース](https://github.com/wngus457/LoadGlow/releases/latest)から`LoadGlow.zip`をダウンロードして展開し、`LoadGlow.app`を「アプリケーション」フォルダに移動してから開いてください。Appleの公証を受けたアプリです。
+[LoadGlow.zipをダウンロード](https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.zip)して展開し、`LoadGlow.app`を「アプリケーション」フォルダに移動してから開いてください。Appleの公証を受けたアプリです。
 
 ### 自分でビルドする
 
