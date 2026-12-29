@@ -41,7 +41,8 @@ open build/LoadGlow.app     # 실행
 - 앱별 CPU는 활성 상태 보기와 같이 코어 하나가 100%다. 메뉴바 CPU는 전체 코어 기준 0~100%다.
 - 메뉴바의 AI %는 사용자가 고른 한도(5시간 또는 주간, 기본 주간)의 사용률이다. **AI별로 따로 고른다.**
   선택 버튼은 두 한도가 모두 있을 때만 보여준다. 고른 한도가 없는 계정이면 있는 한도를 표시한다. Codex 주간은 7일 이상인 한도 중 가장 긴 것(무료 요금제는 30일)이다.
-- Claude 계정은 가장 최근에 쓴 설정 폴더(`~/.claude*`)를 따라간다. 사용자가 고르면 그 폴더로 고정한다.
+- **로그인은 앱 전용이다.** `~/Library/Application Support/LoadGlow/{claude,codex}`를 `CLAUDE_CONFIG_DIR`·`CODEX_HOME`으로 넘긴다.
+  사용자의 `~/.claude*`·`~/.codex` 로그인은 읽거나 바꾸지 않는다. 그 폴더에서는 세션 로그만 읽는다.
 - AI 아이콘 색과 세션 행의 번짐은 **최근 1분 토큰** 기준이다. 한도 %나 누적 토큰이 아니다.
   눈금은 로그 단위로 500 이하 0, 5만 이상 1이다(`tokenActivity`).
 - 토큰은 입력 + 출력 + 캐시 쓰기다. 캐시 읽기는 뺀다. 단위는 k, m으로 표시한다.
@@ -58,15 +59,13 @@ open build/LoadGlow.app     # 실행
 - 로그 폴더 전체를 훑는 것은 느리다. 30초에 한 번만 하고, 그 사이에는 이미 아는 파일만 확인한다.
 - Claude·Codex 로그 형식은 공식 지원 대상이 아니라 바뀔 수 있다. 해석하지 못하면 0이 아니라 "토큰을 읽을 수 없음"으로 표시한다.
 - Claude의 5시간 한도는 `/usage`에 `Current session`으로 나온다. 이 줄이 아예 없는 계정도 있다(Max에서 확인).
-- `CLAUDE_CONFIG_DIR`은 기본 폴더(`~/.claude`)가 아닐 때만 넣는다. 기본 폴더에 넣으면 다른 로그인을 찾는다.
 - Finder에서 연 앱에는 셸의 `PATH`가 없다. CLI는 `AI.toolFolders`에서 찾는다.
 - `codex app-server`는 입력이 닫히면 끝난다. 답이 올 때까지 열어 두고, `F_SETNOSIGPIPE`를 유지한다.
 - 앱 소유자를 찾는 `responsibility_get_pid_responsible_for_pid`는 비공개 API다. App Store에는 낼 수 없다.
 
 ## 테스트할 때
 
-- **연결 해제는 실제 CLI를 로그아웃한다.** 터미널의 Claude Code·Codex 로그인도 함께 풀린다. 연결·해제 시험은
-  가짜 `claude`·`codex`를 둔 임시 홈으로 실행한다:
+- 연결 시험은 가짜 `claude`·`codex`를 둔 임시 홈으로 실행한다:
   `CFFIXED_USER_HOME=<임시 홈> build/LoadGlow.app/Contents/MacOS/LoadGlow` (가짜 실행 파일은 `<임시 홈>/.local/bin/`)
 - `testLiveReadsArePlausible`은 이 Mac의 실제 CPU·메모리 값을 읽는다.
 - Codex 토큰 집계는 공개 소스의 형식으로 만든 예시로만 확인했다. 실제 세션으로는 아직 확인하지 않았다.

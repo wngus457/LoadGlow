@@ -111,25 +111,17 @@ struct SessionLog {
 struct LogFile {
     let ai: AI
     let url: URL
-    /// The Claude settings folder it belongs to, such as ~/.claude.
-    let home: URL
     let session: String
     var modified: Date
 }
 
-/// Claude Code's settings folders, such as ~/.claude. Each has its own login.
-func claudeFolders() -> [URL] {
-    let files = FileManager.default
-    return ((try? files.contentsOfDirectory(at: files.homeDirectoryForCurrentUser, includingPropertiesForKeys: nil)) ?? [])
-        .filter { $0.lastPathComponent.hasPrefix(".claude") && files.fileExists(atPath: $0.appendingPathComponent("projects").path) }
-        .sorted { $0.lastPathComponent < $1.lastPathComponent }
-}
-
 func findLogFiles(of ai: AI) -> [LogFile] {
-    let files = FileManager.default
+    let files = FileManager.default, user = files.homeDirectoryForCurrentUser
+    // Claude Code can have several settings folders, such as ~/.claude and ~/.claude-work.
     let homes = switch ai {
-    case .claude: claudeFolders()
-    case .codex: [files.homeDirectoryForCurrentUser.appendingPathComponent(".codex")]
+    case .claude: ((try? files.contentsOfDirectory(at: user, includingPropertiesForKeys: nil)) ?? [])
+        .filter { $0.lastPathComponent.hasPrefix(".claude") }
+    case .codex: [user.appendingPathComponent(".codex")]
     }
     return homes.flatMap { home -> [LogFile] in
         let folder = home.appendingPathComponent(ai == .claude ? "projects" : "sessions")
@@ -142,7 +134,7 @@ func findLogFiles(of ai: AI) -> [LogFile] {
             // Codex: <year>/<month>/<day>/<session>.jsonl
             let parts = url.pathComponents.dropFirst(folder.pathComponents.count)
             guard let session = ai == .claude ? parts.dropFirst().first : parts.last else { return nil }
-            return LogFile(ai: ai, url: url, home: home, session: (session as NSString).deletingPathExtension, modified: modified)
+            return LogFile(ai: ai, url: url, session: (session as NSString).deletingPathExtension, modified: modified)
         }
     }
 }

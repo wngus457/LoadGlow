@@ -60,8 +60,9 @@ enum AI {
     var tool: String { self == .claude ? "Claude Code" : "Codex" }
     fileprivate var login: [String] { self == .claude ? ["auth", "login"] : ["login"] }
     fileprivate var logout: [String] { self == .claude ? ["auth", "logout"] : ["logout"] }
-    fileprivate var defaultHome: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(self == .claude ? ".claude" : ".codex")
+    /// The app's own settings folder for the tool. Each folder has its own login, so the one in Terminal is never touched.
+    fileprivate var home: URL {
+        URL.applicationSupportDirectory.appendingPathComponent("LoadGlow/\(self)")
     }
 
     /// Apps opened from Finder do not get the shell's PATH, so look in the usual install folders.
@@ -76,38 +77,26 @@ enum AI {
     }
 }
 
-/// The login of one AI's command-line tool. Claude has one per settings folder; this follows the folder the user picked,
-/// or else the one used most recently.
+/// The app's own login to one AI, made and kept by that AI's command-line tool.
 @MainActor
 final class AIAccount: ObservableObject {
     enum Connection { case unknown, connected, disconnected, connecting }
-    struct Login: Identifiable {
-        let folder: String
-        let email: String?
-        var id: String { folder }
-    }
 
     @Published private(set) var connection = Connection.unknown
     /// The email of the connected account. Nil when not connected, or when the login has none.
     @Published private(set) var email: String?
     /// Nil until read, or if reading failed.
     @Published private(set) var usage: Usage?
-    @Published private(set) var home: URL
     @Published private(set) var problem: String?
     /// The limit the user wants in the menu bar. Kept while the current login does not have it.
     @Published var limit: LimitChoice {
         didSet { UserDefaults.standard.set(limit.rawValue, forKey: "\(ai)Limit") }
     }
-    /// Name of the settings folder the user picked. Nil follows the one used most recently.
-    @Published private(set) var pickedFolder: String?
-    /// The logins to pick from. Empty when there is only one.
-    @Published private(set) var logins: [Login] = []
     let ai: AI
     var isInstalled: Bool { executable != nil }
 
     private let executable: URL?
     private var askedAt: Date?
-    private var loginsReadAt: Date?
     private var isUpdating = false
     private var login: Process?
     private var task: Task<Void, Never>?
@@ -115,9 +104,7 @@ final class AIAccount: ObservableObject {
     init(_ ai: AI) {
         self.ai = ai
         executable = ai.executable
-        home = ai.defaultHome
         limit = UserDefaults.standard.string(forKey: "\(ai)Limit").flatMap(LimitChoice.init) ?? .week
-        pickedFolder = UserDefaults.standard.string(forKey: "\(ai)Folder")
         guard isInstalled else { return }
         task = Task { [weak self] in
             while !Task.isCancelled {
@@ -128,32 +115,28 @@ final class AIAccount: ObservableObject {
     }
 
     /// Each question starts a command, so usage is read only when it may have moved.
-    /// Opening the panel also checks the login, which may have changed in Terminal.
+    /// Opening the panel also checks the login, which can expire.
     func update(panelOpened: Bool = false) async {
         guard isInstalled, !isUpdating, connection != .connecting else { return }
         isUpdating = true
         defer { isUpdating = false }
 
-        let logs = ai == .claude ? await Task.detached { findLogFiles(of: .claude) }.value : []
-        // A picked folder that was deleted since falls back to the most recent one.
-        let newHome = claudeFolders().first { ai == .claude && $0.lastPathComponent == pickedFolder }
-            ?? logs.max { $0.modified < $1.modified }?.home ?? ai.defaultHome
-        let lastUse = logs.lazy.filter { $0.home == newHome }.map(\.modified).max() ?? .distantPast
+        let lastUse = ai == .claude
+            ? await Task.detached { findLogFiles(of: .claude).map(\.modified).max() }.value ?? .distantPast : .distantPast
         let age = askedAt.map { Date().timeIntervalSince($0) } ?? .infinity
         // The five-hour limit can start over while nothing is used, so an idle account is asked too, only less often.
         // Codex answers in a tenth of a second and leaves no sign of recent use, so it is always asked.
         let wasUsed = askedAt.map { lastUse > $0 } ?? true || ai == .codex
-        let isDue = newHome != home || age > 900 || age > 300 && wasUsed
+        let isDue = age > 900 || age > 300 && wasUsed
         guard isDue || panelOpened else { return }
 
         let status = switch ai {
-        case .claude: await run(["auth", "status", "--json"], home: newHome)?.output
+        case .claude: await run(["auth", "status", "--json"])?.output
         case .codex: await askCodex("account/read")
         }
         guard connection != .connecting else { return }
         let (newConnection, newEmail) = Self.login(of: ai, from: status)
         let isChanged = newConnection != connection || newEmail != email
-        home = newHome
         connection = newConnection
         email = newEmail
         guard isDue || isChanged else { return }
@@ -165,35 +148,13 @@ final class AIAccount: ObservableObject {
         case .claude:
             // No log file, and none of the user's hooks, for a request the user did not type.
             answer = await run(
-                ["-p", "/usage", "--no-session-persistence", "--settings", #"{"disableAllHooks":true}"#], home: newHome)
+                ["-p", "/usage", "--no-session-persistence", "--settings", #"{"disableAllHooks":true}"#])
                 .flatMap { claudeUsage(in: $0.output) }
         case .codex:
             answer = await askCodex("account/rateLimits/read").flatMap(codexUsage)
         }
-        guard connection == .connected, home == newHome else { return }
+        guard connection == .connected else { return }
         usage = answer
-    }
-
-    /// Follows one settings folder, or the most recently used one if nil.
-    func pick(folder: String?) async {
-        pickedFolder = folder
-        UserDefaults.standard.set(folder, forKey: "\(ai)Folder")
-        while isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
-        await update()
-    }
-
-    /// Asks every settings folder who is logged in there. Each question starts a command, so the answers are kept a while.
-    func readLogins() async {
-        guard ai == .claude, isInstalled, loginsReadAt.map({ Date().timeIntervalSince($0) > 900 }) ?? true else { return }
-        loginsReadAt = Date()
-        let folders = claudeFolders()
-        guard folders.count > 1 else { return logins = [] }
-        var found: [Login] = []
-        for folder in folders {
-            let status = await run(["auth", "status", "--json"], home: folder)?.output
-            found.append(Login(folder: folder.lastPathComponent, email: Self.login(of: ai, from: status).email))
-        }
-        logins = found
     }
 
     /// Opens the browser and waits for the login to finish there.
@@ -201,7 +162,7 @@ final class AIAccount: ObservableObject {
         guard connection == .disconnected else { return }
         connection = .connecting
         problem = nil
-        let result = await run(ai.login, home: home, timeout: 600) { self.login = $0 }
+        let result = await run(ai.login, timeout: 600) { self.login = $0 }
         let wasCancelled = login == nil
         login = nil
         if !wasCancelled, result?.succeeded != true {
@@ -215,12 +176,14 @@ final class AIAccount: ObservableObject {
         login = nil
     }
 
-    /// The app keeps no login of its own, so disconnecting is logging the tool out.
     func disconnect() async {
         guard connection == .connected else { return }
         connection = .unknown
         problem = nil
-        let result = await run(ai.logout, home: home)
+        while isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
+        isUpdating = true
+        let result = await run(ai.logout)
+        isUpdating = false
         if result?.succeeded != true {
             problem = "연결을 해제하지 못했습니다. \(result?.lastError ?? "다시 시도하세요.")"
         }
@@ -232,9 +195,8 @@ final class AIAccount: ObservableObject {
         email = nil
         usage = nil
         askedAt = nil
-        loginsReadAt = nil
+        while isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
         await update()
-        await readLogins()
     }
 
     nonisolated static func login(of ai: AI, from status: String?) -> (Connection, email: String?) {
@@ -266,7 +228,7 @@ final class AIAccount: ObservableObject {
             #"{"id":2,"method":"\#(method)","params":{}}"#,
         ]
         struct ID: Decodable { let id: Int? }
-        guard let process = makeProcess(["app-server"], home: home) else { return nil }
+        guard let process = makeProcess(["app-server"]) else { return nil }
         let input = Pipe(), output = Pipe()
         process.standardInput = input
         process.standardOutput = output
@@ -299,9 +261,9 @@ final class AIAccount: ObservableObject {
         var lastError: String? { errors.split(separator: "\n").last.map(String.init) }
     }
 
-    private func run(_ arguments: [String], home: URL, timeout: Double = 30,
+    private func run(_ arguments: [String], timeout: Double = 30,
                      started: (Process) -> Void = { _ in }) async -> Answer? {
-        guard let process = makeProcess(arguments, home: home) else { return nil }
+        guard let process = makeProcess(arguments) else { return nil }
         let output = Pipe(), errors = Pipe()
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
@@ -321,17 +283,20 @@ final class AIAccount: ObservableObject {
         await Task.detached { process.waitUntilExit() }.value
         return Answer(succeeded: process.terminationStatus == 0, output: text, errors: errorText)
     }
-    private func makeProcess(_ arguments: [String], home: URL) -> Process? {
+
+    private func makeProcess(_ arguments: [String]) -> Process? {
         guard let executable else { return nil }
+        // Codex refuses to start if its folder is missing. It keeps the login in there, so only the user may read it.
+        guard (try? FileManager.default.createDirectory(at: ai.home, withIntermediateDirectories: true,
+                                                        attributes: [.posixPermissions: 0o700])) != nil else { return nil }
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments
         process.currentDirectoryURL = FileManager.default.temporaryDirectory
-        var environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("CLAUDE") }
+        var environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("CLAUDE") && !$0.key.hasPrefix("CODEX") }
         // Codex from npm is a script that needs node from the same folders.
         environment["PATH"] = (AI.toolFolders + ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]).joined(separator: ":")
-        // Setting this for the default folder makes Claude Code look for a different login.
-        if home != ai.defaultHome { environment["CLAUDE_CONFIG_DIR"] = home.path }
+        environment[ai == .claude ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME"] = ai.home.path
         process.environment = environment
         return process
     }

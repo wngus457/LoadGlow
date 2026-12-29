@@ -4,15 +4,11 @@ import SwiftUI
 struct AccountRow: View {
     @ObservedObject var account: AIAccount
     @ObservedObject var agents: AgentMonitor
-    @State private var isConfirming = false
-    @State private var isPicking = false
     @State private var isPointed = false
-
-    private var folder: String { (account.home.path as NSString).abbreviatingWithTildeInPath }
 
     /// The three most recent, by name so that rows do not trade places.
     private var sessions: [AgentSession] {
-        agents.sessions.filter { $0.ai == account.ai }.prefix(3).sorted { ($0.project, $0.id) < ($1.project, $1.id) }
+        account.connection == .disconnected ? [] : agents.sessions.filter { $0.ai == account.ai }.prefix(3).sorted { ($0.project, $0.id) < ($1.project, $1.id) }
     }
 
     private var status: String {
@@ -39,47 +35,20 @@ struct AccountRow: View {
                             limits(usage)
                         }
                     }
-                    Group {
-                        if account.logins.count > 1, account.connection != .connecting { accountButton } else { statusText }
-                    }
-                    .opacity(0.7)
-                    .help(status)
+                    Text(status)
+                        .font(.system(size: 12)).fontWidth(.condensed)
+                        .lineLimit(1).truncationMode(.middle)
+                        .opacity(0.7)
+                        .help(status)
                 }
                 Spacer(minLength: 4)
-                if !isConfirming { action }
+                action
             }
             .padding(.horizontal, inset)
             .frame(height: 42)
             .rowHighlight(isPointed)
             .onHover { isPointed = $0 }
 
-            if isPicking {
-                VStack(spacing: 0) {
-                    loginRow("자동", detail: "가장 최근에 쓴 계정", folder: nil)
-                    // Two folders can hold the same account, so the folder is named too.
-                    ForEach(account.logins) { loginRow($0.email ?? "연결 안 됨", detail: "~/\($0.folder)", folder: $0.folder) }
-                }
-                .padding(.leading, inset + 10)
-                .padding(.trailing, inset)
-                .padding(.vertical, 4)
-            }
-            if isConfirming {
-                // One account can be logged in from several folders, and only this one is logged out.
-                note("터미널에서 \(folder) 폴더로 쓰는 \(account.ai.tool)도 로그아웃됩니다.")
-                // Cancel takes the place of the first button, so a double click does not log out.
-                HStack {
-                    Button("연결 해제") {
-                        isConfirming = false
-                        Task { await account.disconnect() }
-                    }
-                    .buttonStyle(QuietButton(isDestructive: true))
-                    Spacer()
-                    Button("취소") { isConfirming = false }.buttonStyle(QuietButton(isRaised: true))
-                }
-                .padding(.leading, inset + 29)
-                .padding(.trailing, inset)
-                .padding(.vertical, 6)
-            }
             if let problem = account.problem { note(problem).padding(.bottom, 6) }
 
             VStack(spacing: 0) { ForEach(sessions) { sessionRow($0) } }
@@ -90,17 +59,7 @@ struct AccountRow: View {
                           depth: account.ai == .codex ? 0.5 : 1)
                 }
         }
-        .task {
-            await account.update(panelOpened: true)
-            await account.readLogins()
-        }
-        .onDisappear {
-            isConfirming = false
-            isPicking = false
-        }
-        // The question names one folder, so it does not carry over to another.
-        .onChange(of: account.home) { _ in isConfirming = false }
-        .onChange(of: account.connection) { _ in isConfirming = false }
+        .task { await account.update(panelOpened: true) }
     }
 
     /// The filled limit is the number in the menu bar. With only one limit there is nothing to choose, so no buttons.
@@ -132,44 +91,6 @@ struct AccountRow: View {
         }
     }
 
-    private var statusText: some View {
-        Text(status).font(.system(size: 12)).fontWidth(.condensed).lineLimit(1).truncationMode(.middle)
-    }
-
-    private var accountButton: some View {
-        Button { isPicking.toggle() } label: {
-            HStack(spacing: 3) {
-                statusText
-                Image(systemName: isPicking ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .semibold))
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(account.ai.name) 계정 선택, 현재 \(status)")
-    }
-
-    private func loginRow(_ title: String, detail: String, folder: String?) -> some View {
-        let isPicked = account.pickedFolder == folder
-        return Button {
-            isPicking = false
-            Task { await account.pick(folder: folder) }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).opacity(isPicked ? 1 : 0)
-                Text(title).lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 4)
-                Text(detail).opacity(0.7).lineLimit(1)
-            }
-            .font(.system(size: 12))
-            .fontWidth(.condensed)
-            .frame(height: 24)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(title) \(detail)")
-        .accessibilityAddTraits(isPicked ? .isSelected : [])
-    }
-
     private func sessionRow(_ session: AgentSession) -> some View {
         HStack(spacing: 10) {
             Text(session.project).font(.system(size: 13)).lineLimit(1).truncationMode(.middle)
@@ -195,10 +116,7 @@ struct AccountRow: View {
         if account.isInstalled {
             switch account.connection {
             case .connected:
-                Button("연결 해제") {
-                    isConfirming = true
-                    isPicking = false
-                }
+                Button("연결 해제") { Task { await account.disconnect() } }
                     .buttonStyle(QuietButton(isRaised: isPointed))
                     .accessibilityLabel("\(account.ai.name) 연결 해제")
             case .disconnected:
