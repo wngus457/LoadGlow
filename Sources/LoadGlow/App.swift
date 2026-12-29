@@ -7,27 +7,33 @@ struct LoadGlowApp: App {
     @StateObject private var claude = AIAccount(.claude)
     @StateObject private var codex = AIAccount(.codex)
     @StateObject private var agents = AgentMonitor()
+    @AppStorage("cpuInMenuBar") private var showsCPU = true
+    @AppStorage("memoryInMenuBar") private var showsMemory = true
+    @AppStorage("claudeInMenuBar") private var showsClaude = true
+    @AppStorage("codexInMenuBar") private var showsCodex = true
 
     var body: some Scene {
         MenuBarExtra {
             Panel(accounts: [claude, codex], agents: agents)
         } label: {
-            Image(nsImage: menuBarImage(readings))
-                .accessibilityLabel(readings.map { "\($0.name) \($0.text)" }.joined(separator: ", "))
+            // With every reading off, an icon stays, or there would be nothing to click to turn one back on.
+            Image(nsImage: readings.isEmpty ? symbol("cpu.fill")(15) : menuBarImage(readings))
+                .accessibilityLabel(readings.isEmpty ? "LoadGlow" : readings.map { "\($0.name) \($0.text)" }.joined(separator: ", "))
         }
         .menuBarExtraStyle(.window)
     }
 
     private var readings: [Reading] {
-        var readings = [
-            Reading(name: "CPU", icon: symbol("cpu.fill"), text: "\(percent(stats.now.cpu))%",
-                    glow: (stats.now.cpu, .cpuGlow)),
-            Reading(name: "메모리", icon: symbol("memorychip.fill"), text: "\(percent(stats.now.memory))%",
-                    glow: (stats.now.memory, .memoryGlow)),
-        ]
-        for account in [claude, codex] where account.isInstalled {
-            // An unknown state still shows, so a failed reading is visible instead of vanishing.
-            guard account.connection == .connected || account.connection == .unknown else { continue }
+        var readings: [Reading] = []
+        if showsCPU {
+            readings.append(Reading(name: "CPU", icon: symbol("cpu.fill"), text: "\(percent(stats.now.cpu))%",
+                                    glow: (stats.now.cpu, .cpuGlow)))
+        }
+        if showsMemory {
+            readings.append(Reading(name: "메모리", icon: symbol("memorychip.fill"), text: "\(percent(stats.now.memory))%",
+                                    glow: (stats.now.memory, .memoryGlow)))
+        }
+        for (account, isShown) in [(claude, showsClaude), (codex, showsCodex)] where isShown && account.hasReading {
             let usage = account.usage, limit = usage?.shown(for: account.limit) ?? account.limit
             readings.append(Reading(name: "\(account.ai.name) \(usage?.name(of: limit) ?? limit.name) 한도", icon: account.ai.logo,
                                     text: usage?[limit].map { "\(percent($0))%" } ?? "–",
@@ -178,7 +184,7 @@ struct Panel: View {
                 ForEach(accounts, id: \.ai) { AccountRow(account: $0, agents: agents) }
             }
             .padding(.bottom, 10)
-            AppSettings()
+            AppSettings(accounts: accounts)
         }
         .frame(width: 330)
         // Laid out but hidden while loading, so the panel opens at its full size and appears all at once.
@@ -196,12 +202,62 @@ struct Panel: View {
     }
 }
 
+/// Turns one reading in the menu bar on or off. Filled with the color its icon glows in.
+struct MenuBarToggle: View {
+    let name: String
+    let color: Color
+    @AppStorage private var isOn: Bool
+
+    init(_ name: String, key: String, color: Color) {
+        self.name = name
+        self.color = color
+        _isOn = AppStorage(wrappedValue: true, "\(key)InMenuBar")
+    }
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            Text(name)
+                .opacity(isOn ? 1 : 0.7)
+                .padding(.horizontal, 7)
+                .frame(height: 20)
+                .background(RoundedRectangle(cornerRadius: 5)
+                    .fill(isOn ? color.opacity(0.35) : Color.ink.opacity(0.05)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(isOn ? "메뉴바에서 \(name) 숨기기" : "메뉴바에 \(name) 표시")
+        .accessibilityLabel("메뉴바에 \(name) 표시")
+        .accessibilityValue(isOn ? "켬" : "끔")
+    }
+}
+
+/// Only while the account has something to show in the menu bar.
+struct AccountToggle: View {
+    @ObservedObject var account: AIAccount
+
+    var body: some View {
+        if account.hasReading {
+            // Black and white is lighter here, or it would hide the text on top.
+            MenuBarToggle(account.ai.name, key: "\(account.ai)",
+                          color: Color(nsColor: account.ai.logoColor).opacity(account.ai == .codex ? 0.6 : 1))
+        }
+    }
+}
+
 struct AppSettings: View {
+    let accounts: [AIAccount]
     @State private var enabled = SMAppService.mainApp.status == .enabled
     @State private var problem: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 3) {
+                Text("메뉴바에 표시")
+                Spacer()
+                MenuBarToggle("CPU", key: "cpu", color: Color(nsColor: .cpuGlow))
+                MenuBarToggle("메모리", key: "memory", color: Color(nsColor: .memoryGlow))
+                ForEach(accounts, id: \.ai) { AccountToggle(account: $0) }
+            }
             HStack {
                 Toggle("로그인할 때 자동 실행", isOn: Binding(get: { enabled }, set: set))
                     .toggleStyle(.checkbox)

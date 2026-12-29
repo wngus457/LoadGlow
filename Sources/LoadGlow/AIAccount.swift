@@ -94,6 +94,8 @@ final class AIAccount: ObservableObject {
     }
     let ai: AI
     var isInstalled: Bool { executable != nil }
+    /// An unknown state counts, so a failed reading is visible in the menu bar instead of vanishing.
+    var hasReading: Bool { isInstalled && (connection == .connected || connection == .unknown) }
 
     private let executable: URL?
     private var askedAt: Date?
