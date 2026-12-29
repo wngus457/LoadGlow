@@ -1,0 +1,118 @@
+import XCTest
+@testable import LoadGlow
+
+final class AITests: XCTestCase {
+    func testWeeklyUsageIgnoresOtherLimits() {
+        let output = """
+        Current session: 3% used · resets Dec 24 at 2pm (Asia/Seoul)
+        Current week (all models): 73% used · day 7 of 7 · resets Dec 24 at 12pm (Asia/Seoul)
+        Current week (Fable): 82% used · resets Dec 24 at 12pm (Asia/Seoul)
+        """
+        XCTAssertEqual(weeklyUsage(in: output), 73)
+        XCTAssertNil(weeklyUsage(in: "Please run /login"))
+    }
+
+    func testConnectionComesFromLoginStatus() {
+        XCTAssertEqual(AIAccount.login(of: .claude, from: #"{"loggedIn":true,"email":"a@b.c"}"#).0, .connected)
+        XCTAssertEqual(AIAccount.login(of: .claude, from: #"{"loggedIn":false}"#).0, .disconnected)
+        XCTAssertEqual(AIAccount.login(of: .claude, from: "unknown command").0, .unknown)
+        XCTAssertEqual(AIAccount.login(of: .claude, from: nil).0, .unknown)
+        XCTAssertEqual(AIAccount.login(of: .codex, from: #"{"id":2,"result":{"account":null,"requiresOpenaiAuth":true}}"#).0, .disconnected)
+        XCTAssertEqual(AIAccount.login(of: .codex, from: #"{"id":2,"result":{"account":{"type":"chatgpt","email":"a@b.c"},"requiresOpenaiAuth":true}}"#).0, .connected)
+        XCTAssertEqual(AIAccount.login(of: .codex, from: #"{"id":2,"error":{"code":-32600,"message":"x"}}"#).0, .unknown)
+    }
+
+    func testEmailComesFromLoginStatus() {
+        XCTAssertEqual(AIAccount.login(of: .claude, from: #"{"loggedIn":true,"email":"a@b.c"}"#).email, "a@b.c")
+        XCTAssertEqual(AIAccount.login(of: .codex, from: #"{"id":2,"result":{"account":{"type":"chatgpt","email":"a@b.c"},"requiresOpenaiAuth":true}}"#).email, "a@b.c")
+        // An API key login has no email, but is still a connection.
+        let key = AIAccount.login(of: .codex, from: #"{"id":2,"result":{"account":{"type":"apiKey"},"requiresOpenaiAuth":true}}"#)
+        XCTAssertEqual(key.0, .connected)
+        XCTAssertNil(key.email)
+    }
+
+    func testCodexUsageUsesTheLongestWindow() {
+        let five = #"{"usedPercent":90,"windowDurationMins":300,"resetsAt":1}"#, week = #"{"usedPercent":33,"windowDurationMins":10080,"resetsAt":2}"#
+        func answer(_ first: String, _ second: String) -> String {
+            #"{"id":2,"result":{"rateLimits":{"primary":\#(first),"secondary":\#(second)}}}"#
+        }
+        XCTAssertEqual(codexUsage(in: answer(five, week)), 33)
+        XCTAssertEqual(codexUsage(in: answer(week, "null")), 33)
+        XCTAssertNil(codexUsage(in: answer(five, "null")))
+        // The free plan, as answered by codex 0.180.0.
+        XCTAssertEqual(codexUsage(in: answer(#"{"usedPercent":0,"windowDurationMins":43200,"resetsAt":1801117848}"#, "null")), 0)
+        XCTAssertNil(codexUsage(in: #"{"id":2,"error":{"code":-32600,"message":"x"}}"#))
+    }
+
+    private func line(_ id: String, output: Int, at: String = "2026-12-29T06:00:00.000Z") -> String {
+        #"{"type":"assistant","timestamp":"\#(at)","cwd":"/Users/me/Looper","message":{"id":"\#(id)","usage":{"input_tokens":1,"output_tokens":\#(output),"cache_creation_input_tokens":10,"cache_read_input_tokens":9999}}}"# + "\n"
+    }
+
+    func testRepeatedLinesCountOnceAndCacheReadsAreLeftOut() {
+        var log = SessionLog(.claude)
+        log.add(Data((line("a", output: 100) + line("a", output: 100) + line("b", output: 5)).utf8))
+        XCTAssertEqual(log.tokens, 111 + 16)
+        XCTAssertEqual(log.project, "Looper")
+        XCTAssertFalse(log.isUnreadable)
+    }
+
+    func testLineSplitAcrossReads() {
+        let data = Data(line("a", output: 100).utf8)
+        var log = SessionLog(.claude)
+        log.add(data.prefix(50))
+        XCTAssertEqual(log.tokens, 0)
+        log.add(data.dropFirst(50))
+        XCTAssertEqual(log.tokens, 111)
+    }
+
+    func testTokensSince() {
+        var log = SessionLog(.claude)
+        log.add(Data((line("a", output: 100) + line("b", output: 5, at: "2026-12-29T06:05:00.000Z")).utf8))
+        XCTAssertEqual(log.tokens(since: ISO8601DateFormatter().date(from: "2026-12-29T06:04:00Z")!), 16)
+    }
+
+    func testChangedFormatIsReportedInsteadOfCountedAsZero() {
+        var log = SessionLog(.claude)
+        log.add(Data(#"{"type":"assistant","message":{"usage":{"tokens":5}}}"#.utf8 + [10]))
+        XCTAssertTrue(log.isUnreadable)
+    }
+
+    func testUpdateReadsOnlyNewBytesAndRestartsWhenTheFileShrinks() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var log = SessionLog(.claude)
+        try Data((line("a", output: 100) + line("b", output: 100)).utf8).write(to: file)
+        log.update(from: file)
+        log.update(from: file)
+        XCTAssertEqual(log.tokens, 222)
+        try Data(line("c", output: 5).utf8).write(to: file)
+        log.update(from: file)
+        XCTAssertEqual(log.tokens, 16)
+    }
+
+    func testCodexTokens() {
+        func count(_ total: Int, input: Int, cached: Int, output: Int) -> String {
+            #"{"timestamp":"2026-12-29T06:00:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1,"cached_input_tokens":0,"output_tokens":1,"reasoning_output_tokens":0,"total_tokens":\#(total)},"last_token_usage":{"input_tokens":\#(input),"cached_input_tokens":\#(cached),"output_tokens":\#(output),"reasoning_output_tokens":3,"total_tokens":9}},"rate_limits":null}}"# + "\n"
+        }
+        let start = #"{"timestamp":"2026-12-29T06:00:00.000Z","type":"session_meta","payload":{"id":"x","cwd":"/Users/me/Looper"}}"# + "\n"
+        let limitsOnly = #"{"timestamp":"2026-12-29T06:00:00.000Z","type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":null}}"# + "\n"
+        var log = SessionLog(.codex)
+        log.add(Data((start + limitsOnly + count(500, input: 400, cached: 300, output: 50)
+            + count(500, input: 400, cached: 300, output: 50) + count(900, input: 390, cached: 390, output: 10)).utf8))
+        XCTAssertEqual(log.tokens, 150 + 10)
+        XCTAssertEqual(log.project, "Looper")
+        XCTAssertFalse(log.isUnreadable)
+    }
+
+    func testShortTokens() {
+        XCTAssertEqual([0, 950, 4140, 31_700, 501_000, 1_234_567].map(shortTokens), ["0", "950", "4.14k", "31.7k", "501k", "1.23m"])
+    }
+
+    func testTokenActivityScale() {
+        XCTAssertEqual(tokenActivity(perMinute: 0), 0)
+        XCTAssertEqual(tokenActivity(perMinute: 500), 0)
+        XCTAssertEqual(tokenActivity(perMinute: 5000), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(tokenActivity(perMinute: 50000), 1, accuracy: 0.0001)
+        XCTAssertEqual(tokenActivity(perMinute: 900_000), 1)
+    }
+}

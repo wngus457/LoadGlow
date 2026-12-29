@@ -1,0 +1,237 @@
+import ServiceManagement
+import SwiftUI
+
+@main
+struct LoadGlowApp: App {
+    @StateObject private var stats = SystemStats()
+    @StateObject private var claude = AIAccount(.claude)
+    @StateObject private var codex = AIAccount(.codex)
+    @StateObject private var agents = AgentMonitor()
+
+    var body: some Scene {
+        MenuBarExtra {
+            Panel(accounts: [claude, codex], agents: agents)
+        } label: {
+            Image(nsImage: menuBarImage(readings))
+                .accessibilityLabel(readings.map { "\($0.name) \($0.text)" }.joined(separator: ", "))
+        }
+        .menuBarExtraStyle(.window)
+    }
+
+    private var readings: [Reading] {
+        var readings = [
+            Reading(name: "CPU", icon: symbol("cpu.fill"), text: "\(percent(stats.now.cpu))%",
+                    glow: (stats.now.cpu, .cpuGlow)),
+            Reading(name: "메모리", icon: symbol("memorychip.fill"), text: "\(percent(stats.now.memory))%",
+                    glow: (stats.now.memory, .memoryGlow)),
+        ]
+        for account in [claude, codex] where account.isInstalled {
+            // An unknown state still shows, so a failed reading is visible instead of vanishing.
+            guard account.connection == .connected || account.connection == .unknown else { continue }
+            readings.append(Reading(name: "\(account.ai.name) 사용량", icon: account.ai.logo,
+                                    text: account.used.map { "\(percent($0))%" } ?? "–",
+                                    glow: (agents.activity(of: account.ai), account.ai.logoColor),
+                                    restingColor: account.ai.restingColor))
+        }
+        return readings
+    }
+}
+
+struct Reading {
+    let name: String
+    /// Draws the icon to fit text of the given size.
+    let icon: (CGFloat) -> NSImage
+    let text: String
+    /// Spreads color from the middle of the icon; the higher the level, the further it reaches.
+    let glow: (level: Double, color: NSColor)
+    var restingColor = NSColor.labelColor
+}
+
+func percent(_ fraction: Double) -> Int { Int((min(max(fraction, 0), 1) * 100).rounded()) }
+
+func memorySize(_ bytes: Int64) -> String {
+    let formatter = ByteCountFormatter()
+    formatter.countStyle = .memory
+    formatter.allowedUnits = [.useMB, .useGB]
+    formatter.allowsNonnumericFormatting = false
+    return formatter.string(fromByteCount: bytes)
+}
+
+private func symbol(_ name: String) -> (CGFloat) -> NSImage {
+    { size in
+        NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: size, weight: .medium)) ?? NSImage()
+    }
+}
+
+/// How much of the glow color shows at `distance` from the middle, where 1 is the edge of the icon.
+func glowStrength(at distance: Double, level: Double) -> Double {
+    let softEdge = 0.4
+    return min(max((level * (1 + softEdge) - distance) / softEdge, 0), 1)
+}
+
+private func draw(_ icon: NSImage, in rect: NSRect, glow: (level: Double, color: NSColor), restingColor: NSColor) {
+    let shades = stride(from: 0.0, through: 1.0, by: 0.1).map {
+        glow.color.withAlphaComponent(glowStrength(at: $0, level: glow.level)).cgColor
+    }
+    guard let context = NSGraphicsContext.current?.cgContext,
+          let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: shades as CFArray, locations: nil)
+    else { return }
+
+    context.saveGState()
+    context.clip(to: rect.insetBy(dx: -1, dy: -1))
+    context.beginTransparencyLayer(auxiliaryInfo: nil)
+    context.setFillColor(restingColor.cgColor)
+    context.fill(rect)
+
+    // Stretched to the icon's shape, so a wide icon fills as evenly as a square one.
+    context.saveGState()
+    context.translateBy(x: rect.midX, y: rect.midY)
+    context.scaleBy(x: rect.width / 2, y: rect.height / 2)
+    context.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: 1,
+                               options: .drawsAfterEndLocation)
+    context.restoreGState()
+
+    // Cut the painted square to the icon's shape. A layer also clears the half-covered pixels at its edges.
+    context.setBlendMode(.destinationIn)
+    context.beginTransparencyLayer(auxiliaryInfo: nil)
+    icon.draw(in: rect)
+    context.endTransparencyLayer()
+    context.endTransparencyLayer()
+    context.restoreGState()
+}
+
+/// MenuBarExtra labels show only one image and one text, so all readings are drawn into one image.
+/// The colors are resolved while drawing, so they follow each menu bar's light or dark look.
+/// Drawn with AppKit because ImageRenderer aborts when it runs while the app's scene is being built.
+func menuBarImage(_ readings: [Reading]) -> NSImage {
+    // macOS hides an item that does not fit beside the notch, so more than three readings are stacked in two rows.
+    let rows = readings.count > 3 ? 2 : 1
+    let fontSize: CGFloat = rows == 2 ? 9.5 : 12
+    let font = NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .medium)
+    let drawn = readings.map { reading in
+        (icon: reading.icon(rows == 2 ? 9 : 12),
+         text: NSAttributedString(string: reading.text, attributes: [.font: font, .foregroundColor: NSColor.labelColor]),
+         glow: reading.glow, restingColor: reading.restingColor)
+    }
+    // Room for two digits at all times, so the menu bar does not shift between 9% and 10%.
+    let minTextWidth = NSAttributedString(string: "00%", attributes: [.font: font]).size().width
+    let columns = stride(from: 0, to: drawn.count, by: rows).map { start in
+        let cells = Array(drawn[start..<min(start + rows, drawn.count)])
+        return (cells: cells, iconWidth: cells.map(\.icon.size.width).max()!,
+                textWidth: max(minTextWidth, cells.map { $0.text.size().width }.max()!))
+    }
+    let iconGap: CGFloat = 3, columnGap: CGFloat = 6, height: CGFloat = 22
+    let width = columns.reduce(-columnGap) { $0 + $1.iconWidth + iconGap + $1.textWidth + columnGap }
+
+    let image = NSImage(size: NSSize(width: ceil(width), height: height), flipped: false) { _ in
+        var x: CGFloat = 0
+        for column in columns {
+            for (row, cell) in column.cells.enumerated() {
+                let middle = height - height / CGFloat(rows) * (CGFloat(row) + 0.5)
+                let size = cell.icon.size
+                draw(cell.icon, in: NSRect(x: x + (column.iconWidth - size.width) / 2, y: middle - size.height / 2,
+                                           width: size.width, height: size.height), glow: cell.glow, restingColor: cell.restingColor)
+                cell.text.draw(at: NSPoint(x: x + column.iconWidth + iconGap, y: middle - cell.text.size().height / 2))
+            }
+            x += column.iconWidth + iconGap + column.textWidth + columnGap
+        }
+        return true
+    }
+    return image
+}
+
+extension NSColor {
+    convenience init(light: UInt32, dark: UInt32) {
+        self.init(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+    }
+
+    // The dye colors, shared by the menu bar icons and the panel.
+    static let cpuGlow = NSColor(light: 0xD6246A, dark: 0xFF5C93)
+    static let memoryGlow = NSColor(light: 0x2F5BD0, dark: 0x7AA2FF)
+}
+
+extension Color {
+    init(light: UInt32, dark: UInt32) {
+        self.init(nsColor: NSColor(light: light, dark: dark))
+    }
+
+    static let ramie = Color(light: 0xEDF0EA, dark: 0x1B2130)
+    static let ink = Color(light: 0x1A2233, dark: 0xEDF0EA)
+}
+
+struct Panel: View {
+    let accounts: [AIAccount]
+    let agents: AgentMonitor
+    @StateObject private var ranking = AppRanking()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            AppLists(ranking: ranking)
+                .padding(.vertical, 14)
+            VStack(spacing: 2) {
+                ForEach(accounts, id: \.ai) { AccountRow(account: $0, agents: agents) }
+            }
+            .padding(.bottom, 10)
+            LoginToggle()
+        }
+        .frame(width: 330)
+        // Laid out but hidden while loading, so the panel opens at its full size and appears all at once.
+        .opacity(ranking.hasLoaded ? 1 : 0)
+        .accessibilityHidden(!ranking.hasLoaded)
+        .overlay {
+            if !ranking.hasLoaded {
+                ProgressView().controlSize(.small).accessibilityLabel("사용량을 재는 중")
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: ranking.hasLoaded)
+        .foregroundStyle(Color.ink)
+        .background(Color.ramie)
+        .task { await ranking.run() }
+    }
+}
+
+struct LoginToggle: View {
+    @State private var enabled = SMAppService.mainApp.status == .enabled
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Toggle("로그인할 때 자동 실행", isOn: Binding(get: { enabled }, set: set))
+                    .toggleStyle(.checkbox)
+                Spacer()
+                Button("LoadGlow 종료") { NSApp.terminate(nil) }
+                    .buttonStyle(QuietButton())
+                    .keyboardShortcut("q")
+            }
+            if let problem {
+                Text(problem).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.system(size: 12))
+        .padding(.horizontal, inset)
+        .padding(.vertical, 9)
+        // Set apart, because it is about this app and not about what it watches.
+        .background(Color.ink.opacity(0.06))
+        .onAppear { enabled = SMAppService.mainApp.status == .enabled }
+    }
+
+    private func set(_ on: Bool) {
+        problem = nil
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            problem = "자동 실행을 바꾸지 못했습니다. \(error.localizedDescription)"
+        }
+        let status = SMAppService.mainApp.status
+        enabled = status == .enabled
+        if status == .requiresApproval {
+            problem = "시스템 설정 > 일반 > 로그인 항목에서 LoadGlow를 허용하세요."
+        }
+    }
+}
