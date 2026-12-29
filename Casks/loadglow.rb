@@ -1,7 +1,7 @@
 # release.sh updates version and sha256.
 cask "loadglow" do
-  version "1.0.0"
-  sha256 "b25d13a647d878a764b2480a21f28690e4b7e6a30761a688dd01cce3224877b0"
+  version "1.0.1"
+  sha256 "ae4f22c7d1a90e32aa8ec643d3ccf38f590f40421a39fe0661ea4b94d447835e"
 
   url "https://github.com/wngus457/LoadGlow/releases/download/v#{version}/LoadGlow.dmg"
   name "LoadGlow"
