@@ -28,8 +28,9 @@ struct LoadGlowApp: App {
         for account in [claude, codex] where account.isInstalled {
             // An unknown state still shows, so a failed reading is visible instead of vanishing.
             guard account.connection == .connected || account.connection == .unknown else { continue }
-            readings.append(Reading(name: "\(account.ai.name) 사용량", icon: account.ai.logo,
-                                    text: account.used.map { "\(percent($0))%" } ?? "–",
+            let usage = account.usage, limit = usage?.shown(for: account.limit) ?? account.limit
+            readings.append(Reading(name: "\(account.ai.name) \(usage?.name(of: limit) ?? limit.name) 한도", icon: account.ai.logo,
+                                    text: usage?[limit].map { "\(percent($0))%" } ?? "–",
                                     glow: (agents.activity(of: account.ai), account.ai.logoColor),
                                     restingColor: account.ai.restingColor))
         }
@@ -177,7 +178,7 @@ struct Panel: View {
                 ForEach(accounts, id: \.ai) { AccountRow(account: $0, agents: agents) }
             }
             .padding(.bottom, 10)
-            LoginToggle()
+            AppSettings()
         }
         .frame(width: 330)
         // Laid out but hidden while loading, so the panel opens at its full size and appears all at once.
@@ -195,7 +196,7 @@ struct Panel: View {
     }
 }
 
-struct LoginToggle: View {
+struct AppSettings: View {
     @State private var enabled = SMAppService.mainApp.status == .enabled
     @State private var problem: String?
 

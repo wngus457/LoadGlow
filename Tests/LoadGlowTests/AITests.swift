@@ -2,14 +2,24 @@ import XCTest
 @testable import LoadGlow
 
 final class AITests: XCTestCase {
-    func testWeeklyUsageIgnoresOtherLimits() {
+    func testClaudeUsage() {
         let output = """
         Current session: 3% used · resets Dec 24 at 2pm (Asia/Seoul)
         Current week (all models): 73% used · day 7 of 7 · resets Dec 24 at 12pm (Asia/Seoul)
         Current week (Fable): 82% used · resets Dec 24 at 12pm (Asia/Seoul)
         """
-        XCTAssertEqual(weeklyUsage(in: output), 73)
-        XCTAssertNil(weeklyUsage(in: "Please run /login"))
+        XCTAssertEqual(claudeUsage(in: output), Usage(fiveHours: 0.03, week: 0.73))
+        // As printed for a plan without a five-hour limit.
+        XCTAssertEqual(claudeUsage(in: "Current week (all models): 22% used · day 6 of 7"), Usage(fiveHours: nil, week: 0.22))
+        XCTAssertNil(claudeUsage(in: "Please run /login"))
+    }
+
+    func testShownLimitIsTheChosenOneIfThePlanHasIt() {
+        let both = Usage(fiveHours: 0.1, week: 0.2)
+        XCTAssertEqual(both.shown(for: .fiveHours), .fiveHours)
+        XCTAssertEqual(both.shown(for: .week), .week)
+        XCTAssertEqual(Usage(week: 0.2).shown(for: .fiveHours), .week)
+        XCTAssertEqual(Usage(fiveHours: 0.1).shown(for: .week), .fiveHours)
     }
 
     func testConnectionComesFromLoginStatus() {
@@ -31,16 +41,16 @@ final class AITests: XCTestCase {
         XCTAssertNil(key.email)
     }
 
-    func testCodexUsageUsesTheLongestWindow() {
+    func testCodexUsageTellsLimitsApartByLength() {
         let five = #"{"usedPercent":90,"windowDurationMins":300,"resetsAt":1}"#, week = #"{"usedPercent":33,"windowDurationMins":10080,"resetsAt":2}"#
         func answer(_ first: String, _ second: String) -> String {
             #"{"id":2,"result":{"rateLimits":{"primary":\#(first),"secondary":\#(second)}}}"#
         }
-        XCTAssertEqual(codexUsage(in: answer(five, week)), 33)
-        XCTAssertEqual(codexUsage(in: answer(week, "null")), 33)
-        XCTAssertNil(codexUsage(in: answer(five, "null")))
+        XCTAssertEqual(codexUsage(in: answer(five, week)), Usage(fiveHours: 0.9, week: 0.33))
+        XCTAssertEqual(codexUsage(in: answer(week, "null")), Usage(fiveHours: nil, week: 0.33))
+        XCTAssertEqual(codexUsage(in: answer(five, "null")), Usage(fiveHours: 0.9, week: nil))
         // The free plan, as answered by codex 0.180.0.
-        XCTAssertEqual(codexUsage(in: answer(#"{"usedPercent":0,"windowDurationMins":43200,"resetsAt":1801117848}"#, "null")), 0)
+        XCTAssertEqual(codexUsage(in: answer(#"{"usedPercent":0,"windowDurationMins":43200,"resetsAt":1801117848}"#, "null")), Usage(fiveHours: nil, week: 0, weekName: "30일"))
         XCTAssertNil(codexUsage(in: #"{"id":2,"error":{"code":-32600,"message":"x"}}"#))
     }
 

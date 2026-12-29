@@ -1,16 +1,42 @@
 import Foundation
 
-/// The number in "Current week (all models): 21% used · ...", as printed by Claude Code's /usage.
-func weeklyUsage(in output: String) -> Double? {
-    let prefix = "Current week (all models):"
-    guard let line = output.split(separator: "\n").first(where: { $0.hasPrefix(prefix) }),
-          let end = line.range(of: "% used") else { return nil }
-    return Double(line[..<end.lowerBound].dropFirst(prefix.count).trimmingCharacters(in: .whitespaces))
+/// The limit whose usage the menu bar shows.
+enum LimitChoice: String, CaseIterable {
+    case fiveHours, week
+
+    var name: String { self == .fiveHours ? "5시간" : "주간" }
 }
 
-/// Usage of the longest limit in Codex's account/rateLimits/read: a week on paid plans, 30 days on the free one.
-/// The 5-hour limit is skipped, because it says nothing about the total.
-func codexUsage(in answer: String) -> Double? {
+/// How much of a plan's limits is used, from 0 to 1. A limit the plan does not have is nil.
+struct Usage: Equatable {
+    var fiveHours: Double?
+    var week: Double?
+    /// Codex's free plan has one limit of 30 days, which stands in for the weekly one.
+    var weekName = LimitChoice.week.name
+
+    subscript(choice: LimitChoice) -> Double? { choice == .fiveHours ? fiveHours : week }
+    func name(of choice: LimitChoice) -> String { choice == .week ? weekName : choice.name }
+
+    /// A plan may lack the chosen limit. There is nothing to choose then, so the one it has is shown.
+    func shown(for choice: LimitChoice) -> LimitChoice {
+        self[choice] != nil ? choice : choice == .week ? .fiveHours : .week
+    }
+}
+
+/// Reads "Current session: 3% used · ..." and "Current week (all models): 21% used · ...", as printed by Claude Code's
+/// /usage. The session is the five-hour limit, and some plans do not have it.
+func claudeUsage(in output: String) -> Usage? {
+    func used(_ prefix: String) -> Double? {
+        guard let line = output.split(separator: "\n").first(where: { $0.hasPrefix(prefix) }),
+              let end = line.range(of: "% used") else { return nil }
+        return Double(line[..<end.lowerBound].dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)).map { $0 / 100 }
+    }
+    let usage = Usage(fiveHours: used("Current session:"), week: used("Current week (all models):"))
+    return usage == Usage() ? nil : usage
+}
+
+/// Reads Codex's account/rateLimits/read. Which limit comes first differs by plan, so they are told apart by length.
+func codexUsage(in answer: String) -> Usage? {
     struct Answer: Decodable {
         struct Result: Decodable { let rateLimits: Limits }
         struct Limits: Decodable { let primary, secondary: Window? }
@@ -18,9 +44,13 @@ func codexUsage(in answer: String) -> Double? {
         let result: Result
     }
     guard let limits = try? JSONDecoder().decode(Answer.self, from: Data(answer.utf8)).result.rateLimits else { return nil }
-    return [limits.primary, limits.secondary].compactMap { $0 }
-        .filter { $0.windowDurationMins ?? 0 >= 7 * 24 * 60 }
-        .max { $0.windowDurationMins! < $1.windowDurationMins! }?.usedPercent
+    let windows = [limits.primary, limits.secondary].compactMap { $0 }
+    let week = 7 * 24 * 60
+    let long = windows.filter { $0.windowDurationMins ?? 0 >= week }.max { $0.windowDurationMins! < $1.windowDurationMins! }
+    var usage = Usage(fiveHours: windows.first { $0.windowDurationMins == 300 }.map { $0.usedPercent / 100 },
+                      week: long.map { $0.usedPercent / 100 })
+    if let minutes = long?.windowDurationMins, minutes > week { usage.weekName = "\(minutes / (24 * 60))일" }
+    return usage.fiveHours == nil && usage.week == nil ? nil : usage
 }
 
 enum AI {
@@ -46,23 +76,38 @@ enum AI {
     }
 }
 
-/// The login of one AI's command-line tool. Claude has one per settings folder; this follows the folder used most recently.
+/// The login of one AI's command-line tool. Claude has one per settings folder; this follows the folder the user picked,
+/// or else the one used most recently.
 @MainActor
 final class AIAccount: ObservableObject {
     enum Connection { case unknown, connected, disconnected, connecting }
+    struct Login: Identifiable {
+        let folder: String
+        let email: String?
+        var id: String { folder }
+    }
 
     @Published private(set) var connection = Connection.unknown
     /// The email of the connected account. Nil when not connected, or when the login has none.
     @Published private(set) var email: String?
-    /// Usage of the plan's long-term limit from 0 to 1. Nil until read, or if reading failed.
-    @Published private(set) var used: Double?
+    /// Nil until read, or if reading failed.
+    @Published private(set) var usage: Usage?
     @Published private(set) var home: URL
     @Published private(set) var problem: String?
+    /// The limit the user wants in the menu bar. Kept while the current login does not have it.
+    @Published var limit: LimitChoice {
+        didSet { UserDefaults.standard.set(limit.rawValue, forKey: "\(ai)Limit") }
+    }
+    /// Name of the settings folder the user picked. Nil follows the one used most recently.
+    @Published private(set) var pickedFolder: String?
+    /// The logins to pick from. Empty when there is only one.
+    @Published private(set) var logins: [Login] = []
     let ai: AI
     var isInstalled: Bool { executable != nil }
 
     private let executable: URL?
     private var askedAt: Date?
+    private var loginsReadAt: Date?
     private var isUpdating = false
     private var login: Process?
     private var task: Task<Void, Never>?
@@ -71,6 +116,8 @@ final class AIAccount: ObservableObject {
         self.ai = ai
         executable = ai.executable
         home = ai.defaultHome
+        limit = UserDefaults.standard.string(forKey: "\(ai)Limit").flatMap(LimitChoice.init) ?? .week
+        pickedFolder = UserDefaults.standard.string(forKey: "\(ai)Folder")
         guard isInstalled else { return }
         task = Task { [weak self] in
             while !Task.isCancelled {
@@ -87,12 +134,16 @@ final class AIAccount: ObservableObject {
         isUpdating = true
         defer { isUpdating = false }
 
-        let latest = ai == .claude ? await Task.detached { findLogFiles(of: .claude).max { $0.modified < $1.modified } }.value : nil
-        let newHome = latest?.home ?? ai.defaultHome
+        let logs = ai == .claude ? await Task.detached { findLogFiles(of: .claude) }.value : []
+        // A picked folder that was deleted since falls back to the most recent one.
+        let newHome = claudeFolders().first { ai == .claude && $0.lastPathComponent == pickedFolder }
+            ?? logs.max { $0.modified < $1.modified }?.home ?? ai.defaultHome
+        let lastUse = logs.lazy.filter { $0.home == newHome }.map(\.modified).max() ?? .distantPast
         let age = askedAt.map { Date().timeIntervalSince($0) } ?? .infinity
+        // The five-hour limit can start over while nothing is used, so an idle account is asked too, only less often.
         // Codex answers in a tenth of a second and leaves no sign of recent use, so it is always asked.
-        let wasUsed = askedAt.map { (latest?.modified ?? .distantPast) > $0 } ?? true || ai == .codex
-        let isDue = newHome != home || age > 3600 || age > 300 && wasUsed
+        let wasUsed = askedAt.map { lastUse > $0 } ?? true || ai == .codex
+        let isDue = newHome != home || age > 900 || age > 300 && wasUsed
         guard isDue || panelOpened else { return }
 
         let status = switch ai {
@@ -108,19 +159,41 @@ final class AIAccount: ObservableObject {
         guard isDue || isChanged else { return }
 
         askedAt = Date()
-        guard newConnection == .connected else { return used = nil }
-        let answer: Double?
+        guard newConnection == .connected else { return usage = nil }
+        let answer: Usage?
         switch ai {
         case .claude:
             // No log file, and none of the user's hooks, for a request the user did not type.
             answer = await run(
                 ["-p", "/usage", "--no-session-persistence", "--settings", #"{"disableAllHooks":true}"#], home: newHome)
-                .flatMap { weeklyUsage(in: $0.output) }
+                .flatMap { claudeUsage(in: $0.output) }
         case .codex:
             answer = await askCodex("account/rateLimits/read").flatMap(codexUsage)
         }
         guard connection == .connected, home == newHome else { return }
-        used = answer.map { $0 / 100 }
+        usage = answer
+    }
+
+    /// Follows one settings folder, or the most recently used one if nil.
+    func pick(folder: String?) async {
+        pickedFolder = folder
+        UserDefaults.standard.set(folder, forKey: "\(ai)Folder")
+        while isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
+        await update()
+    }
+
+    /// Asks every settings folder who is logged in there. Each question starts a command, so the answers are kept a while.
+    func readLogins() async {
+        guard ai == .claude, isInstalled, loginsReadAt.map({ Date().timeIntervalSince($0) > 900 }) ?? true else { return }
+        loginsReadAt = Date()
+        let folders = claudeFolders()
+        guard folders.count > 1 else { return logins = [] }
+        var found: [Login] = []
+        for folder in folders {
+            let status = await run(["auth", "status", "--json"], home: folder)?.output
+            found.append(Login(folder: folder.lastPathComponent, email: Self.login(of: ai, from: status).email))
+        }
+        logins = found
     }
 
     /// Opens the browser and waits for the login to finish there.
@@ -157,9 +230,11 @@ final class AIAccount: ObservableObject {
     private func refreshAfterChange() async {
         connection = .unknown
         email = nil
-        used = nil
+        usage = nil
         askedAt = nil
+        loginsReadAt = nil
         await update()
+        await readLogins()
     }
 
     nonisolated static func login(of ai: AI, from status: String?) -> (Connection, email: String?) {

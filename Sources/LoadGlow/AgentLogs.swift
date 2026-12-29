@@ -117,12 +117,19 @@ struct LogFile {
     var modified: Date
 }
 
+/// Claude Code's settings folders, such as ~/.claude. Each has its own login.
+func claudeFolders() -> [URL] {
+    let files = FileManager.default
+    return ((try? files.contentsOfDirectory(at: files.homeDirectoryForCurrentUser, includingPropertiesForKeys: nil)) ?? [])
+        .filter { $0.lastPathComponent.hasPrefix(".claude") && files.fileExists(atPath: $0.appendingPathComponent("projects").path) }
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+}
+
 func findLogFiles(of ai: AI) -> [LogFile] {
-    let files = FileManager.default, user = files.homeDirectoryForCurrentUser
+    let files = FileManager.default
     let homes = switch ai {
-    case .claude: ((try? files.contentsOfDirectory(at: user, includingPropertiesForKeys: nil)) ?? [])
-        .filter { $0.lastPathComponent.hasPrefix(".claude") }
-    case .codex: [user.appendingPathComponent(".codex")]
+    case .claude: claudeFolders()
+    case .codex: [files.homeDirectoryForCurrentUser.appendingPathComponent(".codex")]
     }
     return homes.flatMap { home -> [LogFile] in
         let folder = home.appendingPathComponent(ai == .claude ? "projects" : "sessions")
