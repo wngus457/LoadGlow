@@ -1,18 +1,26 @@
 #!/bin/zsh
-# Builds build/LoadGlow.dmg for release: universal, signed with Developer ID, and notarized.
-# Needs the "loadglow" notarytool profile, saved once with `xcrun notarytool store-credentials loadglow`.
+# Builds the files of a release in build/release: LoadGlow.dmg (universal, signed with Developer ID, and notarized)
+# and appcast.xml, which tells installed apps about the new version. Also updates the Homebrew cask.
+# Needs two things in the keychain: the "loadglow" notarytool profile, saved once with
+# `xcrun notarytool store-credentials loadglow`, and Sparkle's "loadglow" key, made once with `generate_keys`.
 set -euo pipefail
 cd "${0:A:h}"
 identity="Developer ID Application: Juhyeon Park (5SKV62YC2M)"
 app=build/LoadGlow.app
-dmg=build/LoadGlow.dmg
+release=build/release
+dmg=$release/LoadGlow.dmg
 contents=build/dmg
 
-rm -rf "$dmg" "$contents"
+rm -rf "$release" "$contents"
 ./build-app.sh --arch arm64 --arch x86_64
-codesign --force --options runtime --timestamp --sign "$identity" "$app"
+version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+# From the inside out, because each signature covers what is inside.
+sparkle=$app/Contents/Frameworks/Sparkle.framework
+for item in "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app" "$sparkle" "$app"; do
+  codesign --force --options runtime --timestamp --sign "$identity" "$item"
+done
 
-mkdir "$contents"
+mkdir "$release" "$contents"
 ditto "$app" "$contents/LoadGlow.app"
 ln -s /Applications "$contents/Applications"
 hdiutil create -volname LoadGlow -srcfolder "$contents" -format UDZO "$dmg"
@@ -23,4 +31,12 @@ codesign --timestamp --sign "$identity" "$dmg"
 xcrun notarytool submit "$dmg" --keychain-profile loadglow --wait
 xcrun stapler staple "$dmg"
 spctl --assess --type open --context context:primary-signature -vv "$dmg"
-echo "$PWD/$dmg"
+
+# After stapling, which changes the file and would break the update's signature.
+.build/artifacts/sparkle/Sparkle/bin/generate_appcast --account loadglow \
+  --download-url-prefix "https://github.com/wngus457/LoadGlow/releases/download/v$version/" "$release"
+
+sed -i '' -e "s/^  version .*/  version \"$version\"/" \
+  -e "s/^  sha256 .*/  sha256 \"$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)\"/" Casks/loadglow.rb
+echo "Commit and push Casks/loadglow.rb, then publish with:"
+echo "gh release create v$version $dmg $release/appcast.xml --generate-notes"

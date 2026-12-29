@@ -7,6 +7,7 @@ struct LoadGlowApp: App {
     @StateObject private var claude = AIAccount(.claude)
     @StateObject private var codex = AIAccount(.codex)
     @StateObject private var agents = AgentMonitor()
+    @StateObject private var updater = Updater()
     @AppStorage("cpuInMenuBar") private var showsCPU = true
     @AppStorage("memoryInMenuBar") private var showsMemory = true
     @AppStorage("claudeInMenuBar") private var showsClaude = true
@@ -14,7 +15,7 @@ struct LoadGlowApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            Panel(accounts: [claude, codex], agents: agents)
+            Panel(accounts: [claude, codex], agents: agents, updater: updater)
         } label: {
             // With every reading off, an icon stays, or there would be nothing to click to turn one back on.
             Image(nsImage: readings.isEmpty ? symbol("cpu.fill")(15) : menuBarImage(readings))
@@ -180,6 +181,7 @@ extension Color {
 struct Panel: View {
     let accounts: [AIAccount]
     let agents: AgentMonitor
+    let updater: Updater
     @StateObject private var ranking = AppRanking()
 
     var body: some View {
@@ -190,7 +192,7 @@ struct Panel: View {
                 ForEach(accounts, id: \.ai) { AccountRow(account: $0, agents: agents) }
             }
             .padding(.bottom, 10)
-            AppSettings(accounts: accounts)
+            AppSettings(accounts: accounts, updater: updater)
         }
         .frame(width: 330)
         // Laid out but hidden while loading, so the panel opens at its full size and appears all at once.
@@ -255,6 +257,7 @@ struct AccountToggle: View {
 
 struct AppSettings: View {
     let accounts: [AIAccount]
+    @ObservedObject var updater: Updater
     /// Read when the panel appears. As a default value here, it would ask the system again on every redraw.
     @State private var enabled = false
     @State private var problem: String?
@@ -275,6 +278,13 @@ struct AppSettings: View {
                 Button(localized("Quit LoadGlow")) { NSApp.terminate(nil) }
                     .buttonStyle(QuietButton())
                     .keyboardShortcut("q")
+            }
+            HStack {
+                Text(localized("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")"))
+                Spacer()
+                Button(updater.newVersion.map { localized("Update to \($0)") } ?? localized("Check for Updates")) { updater.check() }
+                    .buttonStyle(QuietButton(isRaised: updater.newVersion != nil))
+                    .disabled(!updater.canCheck)
             }
             if let problem {
                 Text(problem).fixedSize(horizontal: false, vertical: true)

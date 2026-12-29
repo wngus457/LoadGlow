@@ -18,7 +18,7 @@ struct AccountRow: View {
         return switch account.connection {
         case .connected: account.email ?? localized("Connected with an API key")
         case .disconnected: account.awaitsLogin ? localized("Paste the command into Terminal") : localized("Not connected")
-        case .unknown: localized("Checking")
+        case .unknown: account.cannotCheck ? localized("Could not check. Update \(account.ai.tool)") : localized("Checking")
         }
     }
 

@@ -1,3 +1,6 @@
+<!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires updating signatures in appcasts that reference this file! This will involve re-running generate_appcast or sign_update.
+-->
 <p align="center">
   <img src="docs/icon.png" width="128" alt="LoadGlow app icon">
 </p>
@@ -35,7 +38,7 @@ From top to bottom:
 1. **Apps using the most CPU and memory:** five of each, which you can quit right there. If an app has not quit after 5 seconds, a Force Quit button appears.
 2. **Claude and Codex:** the connected account and how much of its 5-hour and weekly limits is used. Click `5h` or `Week` to change that AI's number in the menu bar. Accounts without a 5-hour limit show only the weekly number, with no buttons. To connect, click `Copy Login Command`, paste the command into Terminal, and log in. The account appears within a minute. To switch accounts, log out and connect again.
 3. **AI sessions:** tokens in the last minute and in total, for sessions used in the last 5 minutes. The faster a session uses tokens, the longer its color stretches.
-4. **App settings:** turn menu bar items on and off. The ones filled with color are shown. You can also launch LoadGlow at login or quit it.
+4. **App settings:** turn menu bar items on and off. The ones filled with color are shown. You can also launch LoadGlow at login, check for updates, or quit it.
 
 The app usage, accounts, and sessions in the screenshots are sample data.
 
@@ -52,6 +55,15 @@ LoadGlow is available in English, Korean, and Japanese. It uses Korean or Japane
 ## Install
 
 [Download LoadGlow.dmg](https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.dmg), open it, and drag LoadGlow to the Applications folder. Then open LoadGlow from Applications. It runs on both Apple silicon and Intel Macs and is notarized by Apple.
+
+LoadGlow checks for a new version once a day. When there is one, an update button appears at the bottom of the panel. Version 1.0.0 cannot do this, so replace it with the latest version yourself once.
+
+### Homebrew
+
+```sh
+brew tap wngus457/loadglow https://github.com/wngus457/LoadGlow
+brew install --cask wngus457/loadglow/loadglow
+```
 
 ### Build it yourself
 
@@ -88,7 +100,7 @@ Tokens are input, output, and cache writes added together. Cache reads are left 
 
 ## Privacy
 
-LoadGlow reads session logs only on this Mac and sends them nowhere. It checks limits and login state with the installed `claude` and `codex` commands, which talk to their own servers when it does.
+LoadGlow reads session logs only on this Mac and sends them nowhere. It checks limits and login state with the installed `claude` and `codex` commands, which talk to their own servers when it does. To look for updates, it connects to GitHub once a day.
 
 ## Development
 
@@ -98,6 +110,6 @@ swift test
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Updates use [Sparkle](https://sparkle-project.org), which has its own [license](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE).
 
 Claude and Codex are trademarks of Anthropic and OpenAI. This app uses the names only to say whose usage is shown. The spark icons were drawn for this app and are not either company's logo.

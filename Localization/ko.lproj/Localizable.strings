@@ -20,6 +20,7 @@
 /* AI accounts */
 "Install it, then reopen this app" = "설치한 뒤 이 앱을 다시 여세요";
 "Checking" = "확인 중";
+"Could not check. Update %@" = "확인할 수 없음. %@ 업데이트 필요";
 "Not connected" = "연결 안 됨";
 "Connected with an API key" = "API 키로 연결됨";
 "Copy Login Command" = "로그인 명령 복사";
@@ -52,3 +53,6 @@
 "Could not change launch at login." = "자동 실행을 바꾸지 못했습니다.";
 "Allow LoadGlow in System Settings > General > Login Items." = "시스템 설정 > 일반 > 로그인 항목에서 LoadGlow를 허용하세요.";
 "Quit LoadGlow" = "LoadGlow 종료";
+"Version %@" = "버전 %@";
+"Check for Updates" = "업데이트 확인";
+"Update to %@" = "%@ 버전으로 업데이트";

@@ -1,7 +1,7 @@
 # AGENTS.md — LoadGlow
 
 CPU·메모리·AI(Claude, Codex) 사용량을 보여주는 macOS 메뉴바 앱. 많이 쓸수록 아이콘 가운데서 색이 번진다.
-Swift + SwiftUI `MenuBarExtra`, SwiftPM, 외부 의존성 없음. 사용자 문서: `README.md`(영어), `README.ko.md`, `README.ja.md`. 내용을 바꾸면 셋 다 고친다.
+Swift + SwiftUI `MenuBarExtra`, SwiftPM. 외부 의존성은 업데이트용 Sparkle 하나뿐이다. 사용자 문서: `README.md`(영어), `README.ko.md`, `README.ja.md`. 내용을 바꾸면 셋 다 고친다.
 
 ## 규칙
 
@@ -14,7 +14,7 @@ Swift + SwiftUI `MenuBarExtra`, SwiftPM, 외부 의존성 없음. 사용자 문�
 swift test                  # 테스트
 ./build-app.sh              # build/LoadGlow.app 생성 (릴리즈 빌드 + ad-hoc 서명)
 open build/LoadGlow.app     # 실행
-./release.sh                # 배포용 build/LoadGlow.dmg 생성 (유니버설 + Developer ID 서명 + 공증)
+./release.sh                # 배포용 build/release/{LoadGlow.dmg,appcast.xml} 생성 (유니버설 + Developer ID 서명 + 공증)
 ```
 
 - 실행 중인 앱은 저절로 바뀌지 않는다. 빌드 뒤 앱을 종료하고 다시 연다.
@@ -33,6 +33,7 @@ open build/LoadGlow.app     # 실행
 | `AIAccount.swift` | CLI 실행, 로그인 상태, 한도 사용률, 연결·해제 |
 | `AccountRow.swift` | AI별 계정·한도·세션 화면 |
 | `AIIcon.swift` | AI별 아이콘과 색 |
+| `Updater.swift` | Sparkle로 새 버전 확인·설치. 하루에 한 번 |
 | `Localized.swift` | 표시 언어 고르기, 문구 찾기(`localized`) |
 | `Style.swift` | 번지는 색(`Stain`), 버튼(`QuietButton`), 행 강조 |
 
@@ -59,6 +60,12 @@ open build/LoadGlow.app     # 실행
 - 마우스가 목록 위에 있으면 순서를 고정한다. 잘못된 앱을 종료하지 않게 하려는 것이다.
 - LoadGlow 자신과 `/System/Library/` 아래의 앱(Finder, Dock 등)은 목록에서 뺀다.
 
+## 배포
+
+- `build-app.sh`의 `version`만 올리고 `./release.sh`를 실행한다. 마지막에 출력되는 `gh release create` 명령으로 DMG와 `appcast.xml`을 **함께** 올린다. `appcast.xml`이 빠지면 설치된 앱의 업데이트 확인이 실패한다.
+- Homebrew cask(`Casks/loadglow.rb`)의 버전과 SHA-256은 `release.sh`가 고친다. 릴리스를 올리기 직전에 커밋하고 푸시한다. 올린 DMG를 바꾸면 SHA-256이 달라져 brew 설치가 실패한다.
+- 업데이트 서명 개인 키는 이 Mac의 키체인에 있다(Sparkle 계정 이름 `loadglow`). 공개 키는 `Info.plist`의 `SUPublicEDKey`다. 바꾸면 안 된다.
+
 ## 함정
 
 - 팝오버 폭은 330pt로 고정이라 긴 번역은 잘린다. 문구를 바꾸면 `<앱 실행 파일> -AppleLanguages '(ja-JP)'`처럼 언어별로 띄워 확인한다.
@@ -70,6 +77,7 @@ open build/LoadGlow.app     # 실행
 - Claude·Codex 로그 형식은 공식 지원 대상이 아니라 바뀔 수 있다. 해석하지 못하면 0이 아니라 "토큰을 읽을 수 없음"(`Tokens unreadable`)으로 표시한다.
 - Claude의 5시간 한도는 `/usage`에 `Current session`으로 나온다. 이 줄이 아예 없는 계정도 있다(Max에서 확인).
 - Finder에서 연 앱에는 셸의 `PATH`가 없다. CLI는 `AI.toolFolders`에서 찾는다.
+  여러 개 설치돼 있을 수 있고, 옛 Claude Code(2.0.75에서 확인)는 `auth status --json`이 없다. 답하지 못하면 다음 설치본을 쓴다.
 - CLI 출력은 파이프가 아니라 임시 파일로 받는다. CLI가 띄운 프로세스가 남으면 파이프가 닫히지 않아 갱신이 영원히 멈춘다.
 - 사용량을 못 읽으면 이전 값을 유지하고 1, 2, 4, 8분 뒤 다시 읽는다. 5번 연속 실패하면 `–`로 표시한다.
 - `codex app-server`는 입력이 닫히면 끝난다. 답이 올 때까지 열어 두고, `F_SETNOSIGPIPE`를 유지한다.

@@ -81,9 +81,10 @@ enum AI {
         return ["\(home)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "\(home)/.claude/local"]
     }()
 
-    fileprivate var executable: URL? {
+    /// A Mac can have several copies, for example an old one from an installer and a new one from Homebrew.
+    fileprivate var executables: [URL] {
         Self.toolFolders.map { URL(fileURLWithPath: $0 + (self == .claude ? "/claude" : "/codex")) }
-            .first { FileManager.default.isExecutableFile(atPath: $0.path) }
+            .filter { FileManager.default.isExecutableFile(atPath: $0.path) }
     }
 }
 
@@ -98,6 +99,8 @@ final class AIAccount: ObservableObject {
     /// Nil until read, or if reading failed.
     @Published private(set) var usage: Usage?
     @Published private(set) var problem: String?
+    /// No installed copy of the tool could tell whether it is logged in. Old versions of Claude Code cannot.
+    @Published private(set) var cannotCheck = false
     /// Set once the login command is copied, until the login arrives.
     @Published private(set) var awaitsLogin = false
     /// The limit the user wants in the menu bar. Kept while the current login does not have it.
@@ -109,7 +112,9 @@ final class AIAccount: ObservableObject {
     /// An unknown state counts, so a failed reading is visible in the menu bar instead of vanishing.
     var hasReading: Bool { isInstalled && (connection == .connected || connection == .unknown) }
 
-    private let executable: URL?
+    /// The copy in use. Moves on to another one when this one cannot tell the login state.
+    private var executable: URL?
+    private let executables: [URL]
     private var askedAt: Date?
     /// Readings that failed in a row, for example because the Mac just woke up without a network.
     private var failures = 0
@@ -118,7 +123,8 @@ final class AIAccount: ObservableObject {
 
     init(_ ai: AI) {
         self.ai = ai
-        executable = ai.executable
+        executables = ai.executables
+        executable = executables.first
         limit = UserDefaults.standard.string(forKey: "\(ai)Limit").flatMap(LimitChoice.init) ?? .week
         guard isInstalled else { return }
         task = Task { [weak self] in
@@ -136,7 +142,8 @@ final class AIAccount: ObservableObject {
         isUpdating = true
         defer { isUpdating = false }
 
-        let lastUse = ai == .claude
+        // The first check needs no last use, and searching a long history would hold it up.
+        let lastUse = ai == .claude && askedAt != nil
             ? await Task.detached { findLogFiles(of: .claude).map(\.modified).max() }.value ?? .distantPast : .distantPast
         let age = askedAt.map { Date().timeIntervalSince($0) } ?? .infinity
         // The five-hour limit can start over while nothing is used, so an idle account is asked too, only less often.
@@ -145,11 +152,8 @@ final class AIAccount: ObservableObject {
         let isDue = failures > 0 ? panelOpened || age > retryDelay(after: failures) : age > 900 || age > 300 && wasUsed
         guard isDue || panelOpened || awaitsLogin else { return }
 
-        let status = switch ai {
-        case .claude: await run(["auth", "status", "--json"])?.output
-        case .codex: await askCodex("account/read")
-        }
-        let (newConnection, newEmail) = Self.login(of: ai, from: status)
+        let (newConnection, newEmail) = await checkLogin()
+        cannotCheck = newConnection == .unknown
         guard newConnection != .unknown else { return noteFailure() }
         let isChanged = newConnection != connection || newEmail != email
         // The old numbers may be another account's.
@@ -175,6 +179,22 @@ final class AIAccount: ObservableObject {
         guard let answer else { return noteFailure() }
         failures = 0
         usage = answer
+    }
+
+    /// Asks the copy in use first, then the others until one gives an answer.
+    private func checkLogin() async -> (Connection, email: String?) {
+        let current = executable
+        for candidate in [current].compactMap({ $0 }) + executables.filter({ $0 != current }) {
+            executable = candidate
+            let status = switch ai {
+            case .claude: await run(["auth", "status", "--json"])?.output
+            case .codex: await askCodex("account/read")
+            }
+            let login = Self.login(of: ai, from: status)
+            if login.0 != .unknown { return login }
+        }
+        executable = current
+        return (.unknown, nil)
     }
 
     /// Keeps the last numbers through a short failure, but not so long that they mislead.

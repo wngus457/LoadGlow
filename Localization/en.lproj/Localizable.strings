@@ -20,6 +20,7 @@
 /* AI accounts */
 "Install it, then reopen this app" = "Install it, then reopen this app";
 "Checking" = "Checking";
+"Could not check. Update %@" = "Could not check. Update %@";
 "Not connected" = "Not connected";
 "Connected with an API key" = "Connected with an API key";
 "Copy Login Command" = "Copy Login Command";
@@ -52,3 +53,6 @@
 "Could not change launch at login." = "Could not change launch at login.";
 "Allow LoadGlow in System Settings > General > Login Items." = "Allow LoadGlow in System Settings > General > Login Items.";
 "Quit LoadGlow" = "Quit LoadGlow";
+"Version %@" = "Version %@";
+"Check for Updates" = "Check for Updates";
+"Update to %@" = "Update to %@";

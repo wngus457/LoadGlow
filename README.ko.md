@@ -35,7 +35,7 @@ CPU, 메모리, AI 사용량을 한눈에 보여주는 macOS 메뉴바 앱입니
 1. **CPU를 많이 쓰는 앱, 메모리를 많이 쓰는 앱:** 5개씩 보여주고 바로 종료할 수 있습니다. 5초 안에 종료되지 않으면 강제 종료 버튼이 나옵니다.
 2. **Claude와 Codex:** 연결된 계정과 5시간·주간 한도 사용률입니다. `5시간`이나 `주간`을 누르면 그 AI의 메뉴바 값이 바뀝니다. 5시간 한도가 없는 계정에는 버튼 없이 주간 값만 나옵니다. `로그인 명령 복사`를 누르고 터미널에 붙여 넣어 로그인하면 1분 안에 그 계정이 연결됩니다. 다른 계정으로 바꾸려면 연결을 해제한 뒤 다시 연결합니다.
 3. **AI 세션:** 최근 5분 안에 쓴 세션의 최근 1분 토큰과 누적 토큰입니다. 토큰을 빠르게 쓰는 세션일수록 색이 길게 번집니다.
-4. **앱 설정:** 메뉴바에 표시할 항목을 켜고 끕니다. 색이 칠해진 항목이 메뉴바에 나옵니다. Mac에 로그인할 때 자동으로 실행되게 하거나 LoadGlow를 종료합니다.
+4. **앱 설정:** 메뉴바에 표시할 항목을 켜고 끕니다. 색이 칠해진 항목이 메뉴바에 나옵니다. Mac에 로그인할 때 자동으로 실행되게 하거나, 업데이트를 확인하거나, LoadGlow를 종료합니다.
 
 스크린샷의 앱 사용량, 계정, 세션은 예시 데이터입니다.
 
@@ -52,6 +52,15 @@ CPU, 메모리, AI 사용량을 한눈에 보여주는 macOS 메뉴바 앱입니
 ## 설치
 
 [LoadGlow.dmg를 내려받아](https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.dmg) 열고, LoadGlow를 Applications 폴더로 끌어다 놓으세요. 그다음 응용 프로그램 폴더에서 실행하세요. Apple Silicon과 Intel Mac에서 모두 쓸 수 있고, Apple의 공증을 받은 앱입니다.
+
+LoadGlow는 하루에 한 번 새 버전을 확인합니다. 새 버전이 있으면 팝오버 맨 아래에 업데이트 버튼이 나옵니다. 1.0.0에는 이 기능이 없으므로 최신 버전으로 한 번 직접 바꿔 주세요.
+
+### Homebrew
+
+```sh
+brew tap wngus457/loadglow https://github.com/wngus457/LoadGlow
+brew install --cask wngus457/loadglow/loadglow
+```
 
 ### 직접 빌드하기
 
@@ -88,7 +97,7 @@ open build/LoadGlow.app
 
 ## 개인정보
 
-LoadGlow는 세션 로그를 이 Mac 안에서만 읽고 외부로 보내지 않습니다. 한도와 로그인 상태는 설치된 `claude`와 `codex` 명령으로 확인하며, 이때 두 도구가 각자의 서버와 통신합니다.
+LoadGlow는 세션 로그를 이 Mac 안에서만 읽고 외부로 보내지 않습니다. 한도와 로그인 상태는 설치된 `claude`와 `codex` 명령으로 확인하며, 이때 두 도구가 각자의 서버와 통신합니다. 새 버전을 확인하려고 하루에 한 번 GitHub에 접속합니다.
 
 ## 개발
 
@@ -98,6 +107,6 @@ swift test
 
 ## 라이선스
 
-[MIT](LICENSE)
+[MIT](LICENSE). 업데이트에는 [Sparkle](https://sparkle-project.org)을 쓰며, Sparkle에는 별도의 [라이선스](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE)가 적용됩니다.
 
 Claude와 Codex는 각각 Anthropic과 OpenAI의 상표이며, 이 앱에서는 무엇의 사용량인지 알리는 데만 씁니다. 불꽃 아이콘은 이 앱을 위해 직접 그린 것이며 두 회사의 로고가 아닙니다.

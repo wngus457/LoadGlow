@@ -20,6 +20,7 @@
 /* AI accounts */
 "Install it, then reopen this app" = "インストール後に開き直してください";
 "Checking" = "確認中";
+"Could not check. Update %@" = "確認できません。%@を更新してください";
 "Not connected" = "未接続";
 "Connected with an API key" = "APIキーで接続済み";
 "Copy Login Command" = "ログインコマンドをコピー";
@@ -52,3 +53,6 @@
 "Could not change launch at login." = "自動起動を変更できませんでした。";
 "Allow LoadGlow in System Settings > General > Login Items." = "システム設定 > 一般 > ログイン項目でLoadGlowを許可してください。";
 "Quit LoadGlow" = "LoadGlowを終了";
+"Version %@" = "バージョン %@";
+"Check for Updates" = "アップデートを確認";
+"Update to %@" = "%@にアップデート";
