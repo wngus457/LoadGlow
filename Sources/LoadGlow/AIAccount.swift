@@ -4,7 +4,7 @@ import AppKit
 enum LimitChoice: String, CaseIterable {
     case fiveHours, week
 
-    var name: String { self == .fiveHours ? "5시간" : "주간" }
+    var name: String { self == .fiveHours ? localized("5h") : localized("Week") }
 }
 
 /// How much of a plan's limits is used, from 0 to 1. A limit the plan does not have is nil.
@@ -52,7 +52,7 @@ func codexUsage(in answer: String) -> Usage? {
     let long = windows.filter { $0.windowDurationMins ?? 0 >= week }.max { $0.windowDurationMins! < $1.windowDurationMins! }
     var usage = Usage(fiveHours: windows.first { $0.windowDurationMins == 300 }.map { $0.usedPercent / 100 },
                       week: long.map { $0.usedPercent / 100 })
-    if let minutes = long?.windowDurationMins, minutes > week { usage.weekName = "\(minutes / (24 * 60))일" }
+    if let minutes = long?.windowDurationMins, minutes > week { usage.weekName = localized("\(minutes / (24 * 60))d") }
     return usage.fiveHours == nil && usage.week == nil ? nil : usage
 }
 
@@ -201,7 +201,7 @@ final class AIAccount: ObservableObject {
         let result = await run(ai.logout)
         isUpdating = false
         if result?.succeeded != true {
-            problem = "연결을 해제하지 못했습니다. \(result?.lastError ?? "다시 시도하세요.")"
+            problem = localized("Could not log out.") + " " + (result?.lastError ?? localized("Try again."))
         }
         await refreshAfterChange()
     }

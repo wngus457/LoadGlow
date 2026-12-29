@@ -5,10 +5,10 @@ struct AppLists: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            list("CPU를 많이 쓰는 앱", symbol: "cpu.fill", ranking.byCPU, color: .cpuGlow, value: \.cpu) {
+            list(localized("Apps using the most CPU"), symbol: "cpu.fill", ranking.byCPU, color: .cpuGlow, value: \.cpu) {
                 String(format: "%.1f%%", $0.cpu * 100)
             }
-            list("메모리를 많이 쓰는 앱", symbol: "memorychip.fill", ranking.byMemory, color: .memoryGlow,
+            list(localized("Apps using the most memory"), symbol: "memorychip.fill", ranking.byMemory, color: .memoryGlow,
                  value: { Double($0.memory) }) {
                 memorySize($0.memory)
             }
@@ -51,7 +51,7 @@ struct AppRow: View {
 
     @State private var isPointed = false
 
-    private var name: String { usage.app.localizedName ?? "이름 없는 앱" }
+    private var name: String { usage.app.localizedName ?? localized("Unnamed app") }
 
     var body: some View {
         HStack(spacing: 7) {
@@ -64,16 +64,16 @@ struct AppRow: View {
             switch stage {
             case .idle:
                 Text(label).font(.system(size: 14, weight: .semibold).width(.condensed).monospacedDigit())
-                Button("종료", action: quit)
+                Button(localized("Quit"), action: quit)
                     .buttonStyle(QuietButton(isRaised: isPointed))
-                    .accessibilityLabel("\(name) 종료")
+                    .accessibilityLabel(localized("Quit \(name)"))
             case .waiting:
-                Text("종료 중").font(.system(size: 12)).opacity(0.7)
+                Text(localized("Quitting")).font(.system(size: 12)).opacity(0.7)
             case .stuck:
-                Button("강제 종료", action: forceQuit)
+                Button(localized("Force Quit"), action: forceQuit)
                     .buttonStyle(QuietButton(isDestructive: true))
-                    .help("저장하지 않은 내용은 사라집니다")
-                    .accessibilityLabel("\(name) 강제 종료")
+                    .help(localized("Unsaved changes will be lost"))
+                    .accessibilityLabel(localized("Force quit \(name)"))
             }
         }
         .padding(.horizontal, inset)

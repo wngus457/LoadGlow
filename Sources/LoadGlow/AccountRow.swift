@@ -13,11 +13,11 @@ struct AccountRow: View {
     }
 
     private var status: String {
-        if !account.isInstalled { return "설치한 뒤 이 앱을 다시 여세요" }
+        if !account.isInstalled { return localized("Install it, then reopen this app") }
         return switch account.connection {
-        case .connected: account.email ?? "API 키로 연결됨"
-        case .disconnected: account.awaitsLogin ? "복사한 명령을 터미널에 붙여 넣으세요" : "연결 안 됨"
-        case .unknown: "확인 중"
+        case .connected: account.email ?? localized("Connected with an API key")
+        case .disconnected: account.awaitsLogin ? localized("Paste the command into Terminal") : localized("Not connected")
+        case .unknown: localized("Checking")
         }
     }
 
@@ -50,17 +50,17 @@ struct AccountRow: View {
             .onHover { isPointed = $0 }
 
             if isConfirming, account.connection == .connected {
-                note("다시 연결하려면 터미널에서 로그인해야 합니다.")
+                note(localized("To log back in, you will need to use Terminal."))
                 // Cancel takes the place of the first button, so a double click does not log out.
                 HStack {
-                    Button("연결 해제") {
+                    Button(localized("Log Out")) {
                         isConfirming = false
                         Task { await account.disconnect() }
                     }
                     .buttonStyle(QuietButton(isDestructive: true))
-                    .accessibilityLabel("\(account.ai.name) 연결 해제 확인")
+                    .accessibilityLabel(localized("Confirm logging out of \(account.ai.name)"))
                     Spacer()
-                    Button("취소") { isConfirming = false }.buttonStyle(QuietButton(isRaised: true))
+                    Button(localized("Cancel")) { isConfirming = false }.buttonStyle(QuietButton(isRaised: true))
                 }
                 .padding(.leading, inset + 29)
                 .padding(.trailing, inset)
@@ -89,6 +89,8 @@ struct AccountRow: View {
                 let text = Text("\(name) \(percent(usage[choice] ?? 0))%")
                     .font(.system(size: 12).monospacedDigit())
                     .lineLimit(1)
+                    // Only shrinks when both limits are near 100%.
+                    .minimumScaleFactor(0.8)
                 if available.count > 1 {
                     Button { account.limit = choice } label: {
                         text
@@ -99,8 +101,8 @@ struct AccountRow: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("메뉴바에 \(name) 한도를 표시합니다.")
-                    .accessibilityLabel("\(account.ai.name) \(name) 한도를 메뉴바에 표시")
+                    .help(localized("Shows the \(name) limit in the menu bar."))
+                    .accessibilityLabel(localized("Show the \(account.ai.name) \(name) limit in the menu bar"))
                     .accessibilityAddTraits(isChosen ? .isSelected : [])
                 } else {
                     text
@@ -115,13 +117,13 @@ struct AccountRow: View {
             Spacer(minLength: 0)
             if let tokens = session.tokens {
                 if session.lastMinute > 0 {
-                    Text("최근 1분 \(shortTokens(session.lastMinute))")
+                    Text(localized("Last min \(shortTokens(session.lastMinute))"))
                         .font(.system(size: 12).width(.condensed).monospacedDigit())
                 }
-                Text("누적 \(shortTokens(tokens))")
+                Text(localized("Total \(shortTokens(tokens))"))
                     .font(.system(size: 14, weight: .semibold).width(.condensed).monospacedDigit())
             } else {
-                Text("토큰을 읽을 수 없음").font(.system(size: 12))
+                Text(localized("Tokens unreadable")).font(.system(size: 12))
             }
         }
         .padding(.leading, inset + 29)
@@ -135,15 +137,15 @@ struct AccountRow: View {
             switch account.connection {
             case .connected:
                 if !isConfirming {
-                    Button("연결 해제") { isConfirming = true }
+                    Button(localized("Log Out")) { isConfirming = true }
                         .buttonStyle(QuietButton(isRaised: isPointed))
-                        .accessibilityLabel("\(account.ai.name) 연결 해제")
+                        .accessibilityLabel(localized("Log out of \(account.ai.name)"))
                 }
             case .disconnected:
-                Button(account.awaitsLogin ? "다시 복사" : "로그인 명령 복사") { account.copyLoginCommand() }
+                Button(account.awaitsLogin ? localized("Copy Again") : localized("Copy Login Command")) { account.copyLoginCommand() }
                     .buttonStyle(QuietButton(isRaised: true))
-                    .help("복사한 명령을 터미널에 붙여 넣으면 로그인할 수 있습니다.")
-                    .accessibilityLabel("\(account.ai.name) 로그인 명령 복사")
+                    .help(localized("Paste the copied command into Terminal to log in."))
+                    .accessibilityLabel(localized("Copy the \(account.ai.name) login command"))
             case .unknown: EmptyView()
             }
         }

@@ -1,0 +1,54 @@
+/* Menu bar */
+"Memory" = "メモリ";
+"5h" = "5時間";
+"Week" = "週間";
+"%lldd" = "%lld日";
+"%@ %@ limit" = "%1$@ %2$@の上限";
+
+/* App lists */
+"Apps using the most CPU" = "CPUを多く使うアプリ";
+"Apps using the most memory" = "メモリを多く使うアプリ";
+"Measuring usage" = "使用量を測定中";
+"Unnamed app" = "名称未設定のアプリ";
+"Quit" = "終了";
+"Quit %@" = "%@を終了";
+"Quitting" = "終了中";
+"Force Quit" = "強制終了";
+"Force quit %@" = "%@を強制終了";
+"Unsaved changes will be lost" = "保存していない変更は失われます";
+
+/* AI accounts */
+"Install it, then reopen this app" = "インストール後に開き直してください";
+"Checking" = "確認中";
+"Not connected" = "未接続";
+"Connected with an API key" = "APIキーで接続済み";
+"Copy Login Command" = "ログインコマンドをコピー";
+"Copy the %@ login command" = "%@のログインコマンドをコピー";
+"Copy Again" = "再コピー";
+"Paste the command into Terminal" = "ターミナルに貼り付けてください";
+"Paste the copied command into Terminal to log in." = "コピーしたコマンドをターミナルに貼り付けるとログインできます。";
+"Log Out" = "切断";
+"Log out of %@" = "%@を切断";
+"Confirm logging out of %@" = "%@の切断を確認";
+"To log back in, you will need to use Terminal." = "再接続するにはターミナルでログインが必要です。";
+"Cancel" = "キャンセル";
+"Could not log out." = "切断できませんでした。";
+"Try again." = "もう一度お試しください。";
+"Shows the %@ limit in the menu bar." = "メニューバーに%@の上限を表示します。";
+"Show the %@ %@ limit in the menu bar" = "%1$@の%2$@の上限をメニューバーに表示";
+
+/* AI sessions */
+"Last min %@" = "直近1分 %@";
+"Total %@" = "累計 %@";
+"Tokens unreadable" = "トークンを読み取れません";
+
+/* App settings */
+"In menu bar" = "メニューバー";
+"Show %@ in the menu bar" = "メニューバーに%@を表示";
+"Hide %@ from the menu bar" = "メニューバーから%@を隠す";
+"On" = "オン";
+"Off" = "オフ";
+"Launch at login" = "ログイン時に起動";
+"Could not change launch at login." = "自動起動を変更できませんでした。";
+"Allow LoadGlow in System Settings > General > Login Items." = "システム設定 > 一般 > ログイン項目でLoadGlowを許可してください。";
+"Quit LoadGlow" = "LoadGlowを終了";

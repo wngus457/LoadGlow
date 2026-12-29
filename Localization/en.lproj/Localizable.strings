@@ -1,0 +1,54 @@
+/* Menu bar */
+"Memory" = "Memory";
+"5h" = "5h";
+"Week" = "Week";
+"%lldd" = "%lldd";
+"%@ %@ limit" = "%@ %@ limit";
+
+/* App lists */
+"Apps using the most CPU" = "Apps using the most CPU";
+"Apps using the most memory" = "Apps using the most memory";
+"Measuring usage" = "Measuring usage";
+"Unnamed app" = "Unnamed app";
+"Quit" = "Quit";
+"Quit %@" = "Quit %@";
+"Quitting" = "Quitting";
+"Force Quit" = "Force Quit";
+"Force quit %@" = "Force quit %@";
+"Unsaved changes will be lost" = "Unsaved changes will be lost";
+
+/* AI accounts */
+"Install it, then reopen this app" = "Install it, then reopen this app";
+"Checking" = "Checking";
+"Not connected" = "Not connected";
+"Connected with an API key" = "Connected with an API key";
+"Copy Login Command" = "Copy Login Command";
+"Copy the %@ login command" = "Copy the %@ login command";
+"Copy Again" = "Copy Again";
+"Paste the command into Terminal" = "Paste the command into Terminal";
+"Paste the copied command into Terminal to log in." = "Paste the copied command into Terminal to log in.";
+"Log Out" = "Log Out";
+"Log out of %@" = "Log out of %@";
+"Confirm logging out of %@" = "Confirm logging out of %@";
+"To log back in, you will need to use Terminal." = "To log back in, you will need to use Terminal.";
+"Cancel" = "Cancel";
+"Could not log out." = "Could not log out.";
+"Try again." = "Try again.";
+"Shows the %@ limit in the menu bar." = "Shows the %@ limit in the menu bar.";
+"Show the %@ %@ limit in the menu bar" = "Show the %@ %@ limit in the menu bar";
+
+/* AI sessions */
+"Last min %@" = "Last min %@";
+"Total %@" = "Total %@";
+"Tokens unreadable" = "Tokens unreadable";
+
+/* App settings */
+"In menu bar" = "In menu bar";
+"Show %@ in the menu bar" = "Show %@ in the menu bar";
+"Hide %@ from the menu bar" = "Hide %@ from the menu bar";
+"On" = "On";
+"Off" = "Off";
+"Launch at login" = "Launch at login";
+"Could not change launch at login." = "Could not change launch at login.";
+"Allow LoadGlow in System Settings > General > Login Items." = "Allow LoadGlow in System Settings > General > Login Items.";
+"Quit LoadGlow" = "Quit LoadGlow";

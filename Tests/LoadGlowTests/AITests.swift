@@ -67,7 +67,7 @@ final class AITests: XCTestCase {
         XCTAssertEqual(codexUsage(in: answer(week, "null")), Usage(fiveHours: nil, week: 0.33))
         XCTAssertEqual(codexUsage(in: answer(five, "null")), Usage(fiveHours: 0.9, week: nil))
         // The free plan, as answered by codex 0.180.0.
-        XCTAssertEqual(codexUsage(in: answer(#"{"usedPercent":0,"windowDurationMins":43200,"resetsAt":1801117848}"#, "null")), Usage(fiveHours: nil, week: 0, weekName: "30일"))
+        XCTAssertEqual(codexUsage(in: answer(#"{"usedPercent":0,"windowDurationMins":43200,"resetsAt":1801117848}"#, "null")), Usage(fiveHours: nil, week: 0, weekName: "30d"))
         XCTAssertNil(codexUsage(in: #"{"id":2,"error":{"code":-32600,"message":"x"}}"#))
     }
 

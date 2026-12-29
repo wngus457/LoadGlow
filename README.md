@@ -1,47 +1,53 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="LoadGlow 앱 아이콘">
+  <img src="docs/icon.png" width="128" alt="LoadGlow app icon">
 </p>
 
 <h1 align="center">LoadGlow</h1>
 
-CPU, 메모리, AI 사용량을 한눈에 보여주는 macOS 메뉴바 앱입니다. 많이 쓸수록 메뉴바 아이콘 가운데서 색이 번집니다.
+<p align="center">English | <a href="README.ko.md">한국어</a> | <a href="README.ja.md">日本語</a></p>
 
-> Anthropic, OpenAI와 관계없는 비공식 앱입니다. 두 회사가 만들거나 보증하지 않습니다.
+A macOS menu bar app that shows CPU, memory, and AI usage at a glance. The heavier the use, the further color spreads from the middle of each menu bar icon.
 
-## 화면
+> This is an unofficial app. It is not made, endorsed, or supported by Anthropic or OpenAI.
 
-### 메뉴바
+## Screens
 
-<img src="docs/menubar.png" width="720" alt="메뉴바 아이콘 예시. 왼쪽부터 한가할 때, 보통, 바쁠 때이고 바쁠수록 아이콘 색이 넓게 번진다">
+### Menu bar
 
-왼쪽부터 한가할 때, 보통, 바쁠 때입니다. 위는 어두운 메뉴바, 아래는 밝은 메뉴바입니다.
+<img src="docs/menubar.png" width="720" alt="Menu bar icons when idle, at medium load, and busy, from left to right. The busier it is, the wider the color spreads">
 
-- **CPU(분홍)와 메모리(파랑):** 사용률이 높을수록 색이 가운데서 넓게 번집니다. 2초마다 갱신합니다.
-- **Claude(원 안의 불꽃, 주황)와 Codex(괄호 안의 불꽃, 흰색 또는 검은색):** 최근 1분 동안 토큰을 많이 쓸수록 가운데 불꽃부터 바깥으로 번집니다. 옆의 숫자는 한도 사용률이고, AI마다 5시간 한도와 주간 한도 중 고른 쪽을 표시합니다. 색과 숫자의 기준이 달라서, 그림처럼 숫자가 같아도 색은 다를 수 있습니다.
-- 표시할 항목은 팝오버 맨 아래에서 고릅니다. 모두 끄면 칩 아이콘만 남습니다. 연결하지 않은 AI는 표시하지 않습니다.
+From left to right: idle, medium load, and busy. The top row is a dark menu bar and the bottom row a light one.
 
-### 메뉴바를 클릭하면
+- **CPU (pink) and memory (blue):** the higher the usage, the wider the color spreads from the middle. Updated every 2 seconds.
+- **Claude (spark in a circle, orange) and Codex (spark in brackets, white or black):** the more tokens used in the last minute, the further color spreads outward from the spark. The number beside it is how much of a limit is used. For each AI, you choose the 5-hour or the weekly limit. Color and number measure different things, so icons with the same number can have different colors, as in the picture.
+- Choose which items to show at the bottom of the panel. With all of them off, only a chip icon stays. An AI that is not connected is not shown.
 
-| 어두운 모드 | 밝은 모드 |
+### When you click the menu bar
+
+| Dark mode | Light mode |
 |---|---|
-| <img src="docs/panel-dark.png" width="330" alt="어두운 모드 팝오버. CPU와 메모리를 많이 쓰는 앱 5개씩, Claude와 Codex의 계정과 세션별 토큰을 보여준다"> | <img src="docs/panel-light.png" width="330" alt="밝은 모드 팝오버. 내용은 어두운 모드와 같다"> |
+| <img src="docs/panel-dark-en.png" width="330" alt="Panel in dark mode, with the five apps using the most CPU and memory, and the accounts and tokens per session of Claude and Codex"> | <img src="docs/panel-light-en.png" width="330" alt="Panel in light mode, with the same content as dark mode"> |
 
-위에서부터 다음 순서입니다.
+From top to bottom:
 
-1. **CPU를 많이 쓰는 앱, 메모리를 많이 쓰는 앱:** 5개씩 보여주고 바로 종료할 수 있습니다. 5초 안에 종료되지 않으면 강제 종료 버튼이 나옵니다.
-2. **Claude와 Codex:** 연결된 계정과 5시간·주간 한도 사용률입니다. `5시간`이나 `주간`을 누르면 그 AI의 메뉴바 값이 바뀝니다. 5시간 한도가 없는 계정에는 버튼 없이 주간 값만 나옵니다. `로그인 명령 복사`를 누르고 터미널에 붙여 넣어 로그인하면 1분 안에 그 계정이 연결됩니다. 다른 계정으로 바꾸려면 연결을 해제한 뒤 다시 연결합니다.
-3. **AI 세션:** 최근 5분 안에 쓴 세션의 최근 1분 토큰과 누적 토큰입니다. 토큰을 빠르게 쓰는 세션일수록 색이 길게 번집니다.
-4. **앱 설정:** 메뉴바에 표시할 항목을 켜고 끕니다. 색이 칠해진 항목이 메뉴바에 나옵니다. Mac에 로그인할 때 자동으로 실행되게 하거나 LoadGlow를 종료합니다.
+1. **Apps using the most CPU and memory:** five of each, which you can quit right there. If an app has not quit after 5 seconds, a Force Quit button appears.
+2. **Claude and Codex:** the connected account and how much of its 5-hour and weekly limits is used. Click `5h` or `Week` to change that AI's number in the menu bar. Accounts without a 5-hour limit show only the weekly number, with no buttons. To connect, click `Copy Login Command`, paste the command into Terminal, and log in. The account appears within a minute. To switch accounts, log out and connect again.
+3. **AI sessions:** tokens in the last minute and in total, for sessions used in the last 5 minutes. The faster a session uses tokens, the longer its color stretches.
+4. **App settings:** turn menu bar items on and off. The ones filled with color are shown. You can also launch LoadGlow at login or quit it.
 
-스크린샷의 앱 사용량, 계정, 세션은 예시 데이터입니다.
+The app usage, accounts, and sessions in the screenshots are sample data.
 
-## 필요한 것
+### Languages
 
-- macOS 13 이상 (macOS 15.1, Apple Silicon에서 확인)
-- 빌드: Xcode 15 이상 (16.2에서 확인)
-- AI 사용량(선택): [Claude Code](https://code.claude.com/docs) 또는 [Codex CLI](https://github.com/openai/codex)
+LoadGlow is available in English, Korean, and Japanese. It uses Korean or Japanese when that is your Mac's first language, and English otherwise. After changing the language, reopen LoadGlow.
 
-## 설치
+## Requirements
+
+- macOS 13 or later (tested on macOS 15.1 with Apple silicon)
+- To build: Xcode 15 or later (tested with 16.2)
+- For AI usage (optional): [Claude Code](https://code.claude.com/docs) or [Codex CLI](https://github.com/openai/codex)
+
+## Install
 
 ```sh
 git clone https://github.com/wngus457/LoadGlow.git
@@ -50,44 +56,44 @@ cd LoadGlow
 open build/LoadGlow.app
 ```
 
-계속 쓰려면 `build/LoadGlow.app`을 응용 프로그램 폴더로 옮긴 뒤 실행하세요. 직접 빌드한 Mac에서 쓰는 용도로만 서명되므로, 다른 Mac에 복사하면 macOS가 실행을 막을 수 있습니다.
+To keep using it, move `build/LoadGlow.app` to your Applications folder and open it from there. The app is signed only for the Mac that built it, so macOS may block it if you copy it to another Mac.
 
-## 숫자 읽는 법
+## What the numbers mean
 
-| 표시 | 뜻 |
+| Shown | Meaning |
 |---|---|
-| 메뉴바 CPU | 전체 코어 기준 사용률 (0~100%) |
-| 앱 목록의 CPU | 코어 하나가 100%. 활성 상태 보기와 같으며 100%를 넘을 수 있음 |
-| 메뉴바 Claude, Codex | 고른 한도의 사용률. 처음에는 주간 한도 |
-| 5시간 | 5시간 한도. 이 한도가 없는 계정은 주간 한도를 표시 |
-| 주간 | 주간 한도. Claude는 모든 모델을 합친 값. Codex 무료 요금제는 30일 한도를 대신 표시 |
-| 최근 1분 | 그 세션이 최근 1분 동안 쓴 토큰 |
-| 누적 | 그 세션이 시작된 뒤 쓴 토큰 |
+| CPU in the menu bar | Usage across all cores (0–100%) |
+| CPU in the app list | One core is 100%, as in Activity Monitor, so it can go above 100% |
+| Claude and Codex in the menu bar | How much of the chosen limit is used. The weekly limit at first |
+| 5h | The 5-hour limit. Accounts without one show the weekly limit |
+| Week | The weekly limit. For Claude, all models combined. Codex's free plan shows its 30-day limit instead |
+| Last min | Tokens the session used in the last minute |
+| Total | Tokens the session has used since it started |
 
-토큰은 입력, 출력, 캐시 쓰기를 더한 값입니다. 캐시 읽기는 빼므로 다른 도구의 숫자보다 작을 수 있습니다.
+Tokens are input, output, and cache writes added together. Cache reads are left out, so the numbers can be lower than in other tools.
 
-## 알아둘 점
+## Good to know
 
-- LoadGlow는 터미널과 별개인 앱 전용 로그인을 씁니다. **연결하거나 해제해도 터미널의 Claude Code와 Codex 로그인은 바뀌지 않습니다.** 로그인은 `claude`와 `codex`가 처리하고 앱 전용 폴더(`~/Library/Application Support/LoadGlow`)나 키체인에 저장합니다.
-- 세션별 토큰과 아이콘 색은 연결한 계정과 관계없이 이 Mac의 모든 세션을 합쳐 보여줍니다.
-- 토큰은 AI의 응답이 기록될 때 늘어납니다. 긴 답변을 만드는 동안에는 바로 바뀌지 않습니다.
-- 새로 시작한 세션은 최대 30초 뒤에 나타납니다.
-- 토큰은 Claude Code와 Codex가 남기는 로그에서 읽습니다. 공식 지원 형식이 아니어서 업데이트 뒤 읽지 못할 수 있습니다.
+- LoadGlow has its own logins, separate from Terminal. **Connecting or logging out here does not change your Claude Code and Codex logins in Terminal.** `claude` and `codex` handle the login and store it in the app's own folder (`~/Library/Application Support/LoadGlow`) or in the keychain.
+- Tokens per session and icon colors cover every session on this Mac, whichever account is connected.
+- Tokens go up when an AI's response is recorded, so they do not move while a long answer is being written.
+- A new session can take up to 30 seconds to appear.
+- Tokens are read from the logs that Claude Code and Codex leave. The format is not officially supported, so an update to either tool may make them unreadable.
 
-## 개인정보
+## Privacy
 
-LoadGlow는 세션 로그를 이 Mac 안에서만 읽고 외부로 보내지 않습니다. 한도와 로그인 상태는 설치된 `claude`와 `codex` 명령으로 확인하며, 이때 두 도구가 각자의 서버와 통신합니다.
+LoadGlow reads session logs only on this Mac and sends them nowhere. It checks limits and login state with the installed `claude` and `codex` commands, which talk to their own servers when it does.
 
-## 개발
+## Development
 
 ```sh
 swift test
 ```
 
-코드 구조와 주의할 점은 [AGENTS.md](AGENTS.md)에 있습니다.
+The code structure and known pitfalls are in [AGENTS.md](AGENTS.md) (in Korean).
 
-## 라이선스
+## License
 
 [MIT](LICENSE)
 
-Claude와 Codex는 각각 Anthropic과 OpenAI의 상표이며, 이 앱에서는 무엇의 사용량인지 알리는 데만 씁니다. 불꽃 아이콘은 이 앱을 위해 직접 그린 것이며 두 회사의 로고가 아닙니다.
+Claude and Codex are trademarks of Anthropic and OpenAI. This app uses the names only to say whose usage is shown. The spark icons were drawn for this app and are not either company's logo.

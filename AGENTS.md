@@ -1,7 +1,7 @@
 # AGENTS.md — LoadGlow
 
 CPU·메모리·AI(Claude, Codex) 사용량을 보여주는 macOS 메뉴바 앱. 많이 쓸수록 아이콘 가운데서 색이 번진다.
-Swift + SwiftUI `MenuBarExtra`, SwiftPM, 외부 의존성 없음. 사용자 문서: `README.md`.
+Swift + SwiftUI `MenuBarExtra`, SwiftPM, 외부 의존성 없음. 사용자 문서: `README.md`(영어), `README.ko.md`, `README.ja.md`. 내용을 바꾸면 셋 다 고친다.
 
 ## 규칙
 
@@ -32,12 +32,15 @@ open build/LoadGlow.app     # 실행
 | `AIAccount.swift` | CLI 실행, 로그인 상태, 한도 사용률, 연결·해제 |
 | `AccountRow.swift` | AI별 계정·한도·세션 화면 |
 | `AIIcon.swift` | AI별 아이콘과 색 |
+| `Localized.swift` | 표시 언어 고르기, 문구 찾기(`localized`) |
 | `Style.swift` | 번지는 색(`Stain`), 버튼(`QuietButton`), 행 강조 |
 
-앱 아이콘은 `AppIcon.icns`, `Info.plist`는 `build-app.sh` 안에 있다.
+화면 문구는 `Localization/{en,ko,ja}.lproj/Localizable.strings`, 앱 아이콘은 `AppIcon.icns`, `Info.plist`는 `build-app.sh` 안에 있다.
 
 ## 정한 동작
 
+- 언어: Mac의 **첫 번째** 언어가 한국어면 한국어, 일본어면 일본어, 나머지는 모두 영어다.
+  화면 문구는 코드에 `localized("영어 문구")`로 쓰고 세 언어 파일에 모두 넣는다. 빠뜨리면 `LocalizationTests`가 실패한다.
 - 앱별 CPU는 활성 상태 보기와 같이 코어 하나가 100%다. 메뉴바 CPU는 전체 코어 기준 0~100%다.
 - 메뉴바의 AI %는 사용자가 고른 한도(5시간 또는 주간, 기본 주간)의 사용률이다. **AI별로 따로 고른다.**
   선택 버튼은 두 한도가 모두 있을 때만 보여준다. 고른 한도가 없는 계정이면 있는 한도를 표시한다. Codex 주간은 7일 이상인 한도 중 가장 긴 것(무료 요금제는 30일)이다.
@@ -57,12 +60,13 @@ open build/LoadGlow.app     # 실행
 
 ## 함정
 
+- 팝오버 폭은 330pt로 고정이라 긴 번역은 잘린다. 문구를 바꾸면 `<앱 실행 파일> -AppleLanguages '(ja-JP)'`처럼 언어별로 띄워 확인한다.
 - 메뉴바 이미지는 AppKit으로 그린다. `ImageRenderer`는 앱 시작 중에 쓰면 크래시가 난다.
 - 메뉴바 항목이 넓으면 노치 뒤로 숨어 앱이 꺼진 것처럼 보인다. 그래서 항목이 4개 이상이면 두 줄로 그린다.
   아이콘과 글자는 항목이 적을수록 크게 그린다. 3개일 때(181pt)가 가장 넓으니 더 키우면 노치에 가려지는지 확인한다.
 - 팝오버에서 `onAppear`/`onDisappear`로 켜고 끄는 상태를 두면 다시 열 때 꺼진 채 남을 수 있다.
 - 로그 폴더 전체를 훑는 것은 느리다. 30초에 한 번만 하고, 그 사이에는 이미 아는 파일만 확인한다.
-- Claude·Codex 로그 형식은 공식 지원 대상이 아니라 바뀔 수 있다. 해석하지 못하면 0이 아니라 "토큰을 읽을 수 없음"으로 표시한다.
+- Claude·Codex 로그 형식은 공식 지원 대상이 아니라 바뀔 수 있다. 해석하지 못하면 0이 아니라 "토큰을 읽을 수 없음"(`Tokens unreadable`)으로 표시한다.
 - Claude의 5시간 한도는 `/usage`에 `Current session`으로 나온다. 이 줄이 아예 없는 계정도 있다(Max에서 확인).
 - Finder에서 연 앱에는 셸의 `PATH`가 없다. CLI는 `AI.toolFolders`에서 찾는다.
 - CLI 출력은 파이프가 아니라 임시 파일로 받는다. CLI가 띄운 프로세스가 남으면 파이프가 닫히지 않아 갱신이 영원히 멈춘다.

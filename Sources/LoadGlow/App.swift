@@ -30,12 +30,12 @@ struct LoadGlowApp: App {
                                     glow: (stats.now.cpu, .cpuGlow)))
         }
         if showsMemory {
-            readings.append(Reading(name: "메모리", icon: symbol("memorychip.fill"), text: "\(percent(stats.now.memory))%",
+            readings.append(Reading(name: localized("Memory"), icon: symbol("memorychip.fill"), text: "\(percent(stats.now.memory))%",
                                     glow: (stats.now.memory, .memoryGlow)))
         }
         for (account, isShown) in [(claude, showsClaude), (codex, showsCodex)] where isShown && account.hasReading {
             let usage = account.usage, limit = usage?.shown(for: account.limit) ?? account.limit
-            readings.append(Reading(name: "\(account.ai.name) \(usage?.name(of: limit) ?? limit.name) 한도", icon: account.ai.icon,
+            readings.append(Reading(name: localized("\(account.ai.name) \(usage?.name(of: limit) ?? limit.name) limit"), icon: account.ai.icon,
                                     text: usage?[limit].map { "\(percent($0))%" } ?? "–",
                                     glow: (agents.activity(of: account.ai), account.ai.color),
                                     restingColor: account.ai.restingColor))
@@ -198,7 +198,7 @@ struct Panel: View {
         .accessibilityHidden(!ranking.hasLoaded)
         .overlay {
             if !ranking.hasLoaded {
-                ProgressView().controlSize(.small).accessibilityLabel("사용량을 재는 중")
+                ProgressView().controlSize(.small).accessibilityLabel(localized("Measuring usage"))
             }
         }
         .animation(.easeOut(duration: 0.25), value: ranking.hasLoaded)
@@ -231,9 +231,9 @@ struct MenuBarToggle: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(isOn ? "메뉴바에서 \(name) 숨기기" : "메뉴바에 \(name) 표시")
-        .accessibilityLabel("메뉴바에 \(name) 표시")
-        .accessibilityValue(isOn ? "켬" : "끔")
+        .help(isOn ? localized("Hide \(name) from the menu bar") : localized("Show \(name) in the menu bar"))
+        .accessibilityLabel(localized("Show \(name) in the menu bar"))
+        .accessibilityValue(isOn ? localized("On") : localized("Off"))
     }
 }
 
@@ -259,17 +259,17 @@ struct AppSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 3) {
-                Text("메뉴바에 표시")
+                Text(localized("In menu bar"))
                 Spacer()
                 MenuBarToggle("CPU", key: "cpu", color: Color(nsColor: .cpuGlow))
-                MenuBarToggle("메모리", key: "memory", color: Color(nsColor: .memoryGlow))
+                MenuBarToggle(localized("Memory"), key: "memory", color: Color(nsColor: .memoryGlow))
                 ForEach(accounts, id: \.ai) { AccountToggle(account: $0) }
             }
             HStack {
-                Toggle("로그인할 때 자동 실행", isOn: Binding(get: { enabled }, set: set))
+                Toggle(localized("Launch at login"), isOn: Binding(get: { enabled }, set: set))
                     .toggleStyle(.checkbox)
                 Spacer()
-                Button("LoadGlow 종료") { NSApp.terminate(nil) }
+                Button(localized("Quit LoadGlow")) { NSApp.terminate(nil) }
                     .buttonStyle(QuietButton())
                     .keyboardShortcut("q")
             }
@@ -290,12 +290,12 @@ struct AppSettings: View {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            problem = "자동 실행을 바꾸지 못했습니다. \(error.localizedDescription)"
+            problem = localized("Could not change launch at login.") + " " + error.localizedDescription
         }
         let status = SMAppService.mainApp.status
         enabled = status == .enabled
         if status == .requiresApproval {
-            problem = "시스템 설정 > 일반 > 로그인 항목에서 LoadGlow를 허용하세요."
+            problem = localized("Allow LoadGlow in System Settings > General > Login Items.")
         }
     }
 }
