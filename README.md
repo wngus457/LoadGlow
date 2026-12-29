@@ -44,10 +44,14 @@ LoadGlow is available in English, Korean, and Japanese. It uses Korean or Japane
 ## Requirements
 
 - macOS 13 or later (tested on macOS 15.1 with Apple silicon)
-- To build: Xcode 15 or later (tested with 16.2)
+- To build it yourself: Xcode 15 or later (tested with 16.2)
 - For AI usage (optional): [Claude Code](https://code.claude.com/docs) or [Codex CLI](https://github.com/openai/codex)
 
 ## Install
+
+Download `LoadGlow.zip` from the [latest release](https://github.com/wngus457/LoadGlow/releases/latest), unzip it, move `LoadGlow.app` to your Applications folder, and open it. The app is notarized by Apple.
+
+### Build it yourself
 
 ```sh
 git clone https://github.com/wngus457/LoadGlow.git
@@ -56,7 +60,7 @@ cd LoadGlow
 open build/LoadGlow.app
 ```
 
-To keep using it, move `build/LoadGlow.app` to your Applications folder and open it from there. The app is signed only for the Mac that built it, so macOS may block it if you copy it to another Mac.
+To keep using it, move `build/LoadGlow.app` to your Applications folder and open it from there. An app you build is signed only for the Mac that built it, so macOS may block it if you copy it to another Mac.
 
 ## What the numbers mean
 

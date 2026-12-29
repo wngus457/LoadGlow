@@ -44,10 +44,14 @@ CPU, 메모리, AI 사용량을 한눈에 보여주는 macOS 메뉴바 앱입니
 ## 필요한 것
 
 - macOS 13 이상 (macOS 15.1, Apple Silicon에서 확인)
-- 빌드: Xcode 15 이상 (16.2에서 확인)
+- 직접 빌드할 때: Xcode 15 이상 (16.2에서 확인)
 - AI 사용량(선택): [Claude Code](https://code.claude.com/docs) 또는 [Codex CLI](https://github.com/openai/codex)
 
 ## 설치
+
+[최신 릴리스](https://github.com/wngus457/LoadGlow/releases/latest)에서 `LoadGlow.zip`을 내려받아 압축을 풀고, `LoadGlow.app`을 응용 프로그램 폴더로 옮긴 뒤 실행하세요. Apple의 공증을 받은 앱입니다.
+
+### 직접 빌드하기
 
 ```sh
 git clone https://github.com/wngus457/LoadGlow.git
@@ -56,7 +60,7 @@ cd LoadGlow
 open build/LoadGlow.app
 ```
 
-계속 쓰려면 `build/LoadGlow.app`을 응용 프로그램 폴더로 옮긴 뒤 실행하세요. 직접 빌드한 Mac에서 쓰는 용도로만 서명되므로, 다른 Mac에 복사하면 macOS가 실행을 막을 수 있습니다.
+계속 쓰려면 `build/LoadGlow.app`을 응용 프로그램 폴더로 옮긴 뒤 실행하세요. 직접 빌드한 앱은 빌드한 Mac에서 쓰는 용도로만 서명되므로, 다른 Mac에 복사하면 macOS가 실행을 막을 수 있습니다.
 
 ## 숫자 읽는 법
 

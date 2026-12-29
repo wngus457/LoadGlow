@@ -14,6 +14,7 @@ Swift + SwiftUI `MenuBarExtra`, SwiftPM, 외부 의존성 없음. 사용자 문�
 swift test                  # 테스트
 ./build-app.sh              # build/LoadGlow.app 생성 (릴리즈 빌드 + ad-hoc 서명)
 open build/LoadGlow.app     # 실행
+./release.sh                # 배포용 build/LoadGlow.zip 생성 (유니버설 + Developer ID 서명 + 공증)
 ```
 
 - 실행 중인 앱은 저절로 바뀌지 않는다. 빌드 뒤 앱을 종료하고 다시 연다.
