@@ -90,8 +90,6 @@ LoadGlow는 세션 로그를 이 Mac 안에서만 읽고 외부로 보내지 않
 swift test
 ```
 
-코드 구조와 주의할 점은 [AGENTS.md](AGENTS.md)에 있습니다(한국어).
-
 ## 라이선스
 
 [MIT](LICENSE)

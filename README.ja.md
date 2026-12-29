@@ -90,8 +90,6 @@ LoadGlowはセッションのログをこのMacの中だけで読み取り、外
 swift test
 ```
 
-コードの構成と注意点は[AGENTS.md](AGENTS.md)にあります（韓国語）。
-
 ## ライセンス
 
 [MIT](LICENSE)

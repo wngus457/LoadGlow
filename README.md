@@ -90,8 +90,6 @@ LoadGlow reads session logs only on this Mac and sends them nowhere. It checks l
 swift test
 ```
 
-The code structure and known pitfalls are in [AGENTS.md](AGENTS.md) (in Korean).
-
 ## License
 
 [MIT](LICENSE)
