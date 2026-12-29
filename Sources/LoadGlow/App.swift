@@ -213,6 +213,7 @@ struct MenuBarToggle: View {
     let name: String
     let color: Color
     @AppStorage private var isOn: Bool
+    @State private var isPointed = false
 
     init(_ name: String, key: String, color: Color) {
         self.name = name
@@ -223,14 +224,16 @@ struct MenuBarToggle: View {
     var body: some View {
         Button { isOn.toggle() } label: {
             Text(name)
-                .opacity(isOn ? 1 : 0.7)
+                .opacity(isOn || isPointed ? 1 : 0.7)
                 .padding(.horizontal, 7)
                 .frame(height: 20)
                 .background(RoundedRectangle(cornerRadius: 5)
-                    .fill(isOn ? color.opacity(0.35) : Color.ink.opacity(0.05)))
+                    // Still colored only when on, so a click shows its result while the pointer stays.
+                    .fill(isOn ? color.opacity(isPointed ? 0.7 : 0.35) : Color.ink.opacity(isPointed ? 0.25 : 0.05)))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { isPointed = $0 }
         .help(isOn ? localized("Hide \(name) from the menu bar") : localized("Show \(name) in the menu bar"))
         .accessibilityLabel(localized("Show \(name) in the menu bar"))
         .accessibilityValue(isOn ? localized("On") : localized("Off"))
