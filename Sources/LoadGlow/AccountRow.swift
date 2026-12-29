@@ -5,6 +5,7 @@ struct AccountRow: View {
     @ObservedObject var account: AIAccount
     @ObservedObject var agents: AgentMonitor
     @State private var isPointed = false
+    @State private var isConfirming = false
 
     /// The three most recent, by name so that rows do not trade places.
     private var sessions: [AgentSession] {
@@ -48,6 +49,23 @@ struct AccountRow: View {
             .rowHighlight(isPointed)
             .onHover { isPointed = $0 }
 
+            if isConfirming, account.connection == .connected {
+                note("다시 연결하려면 터미널에서 로그인해야 합니다.")
+                // Cancel takes the place of the first button, so a double click does not log out.
+                HStack {
+                    Button("연결 해제") {
+                        isConfirming = false
+                        Task { await account.disconnect() }
+                    }
+                    .buttonStyle(QuietButton(isDestructive: true))
+                    .accessibilityLabel("\(account.ai.name) 연결 해제 확인")
+                    Spacer()
+                    Button("취소") { isConfirming = false }.buttonStyle(QuietButton(isRaised: true))
+                }
+                .padding(.leading, inset + 29)
+                .padding(.trailing, inset)
+                .padding(.vertical, 6)
+            }
             if let problem = account.problem { note(problem).padding(.bottom, 6) }
 
             VStack(spacing: 0) { ForEach(sessions) { sessionRow($0) } }
@@ -59,6 +77,7 @@ struct AccountRow: View {
                 }
         }
         .task { await account.update(panelOpened: true) }
+        .onDisappear { isConfirming = false }
     }
 
     /// The filled limit is the number in the menu bar. With only one limit there is nothing to choose, so no buttons.
@@ -115,9 +134,11 @@ struct AccountRow: View {
         if account.isInstalled {
             switch account.connection {
             case .connected:
-                Button("연결 해제") { Task { await account.disconnect() } }
-                    .buttonStyle(QuietButton(isRaised: isPointed))
-                    .accessibilityLabel("\(account.ai.name) 연결 해제")
+                if !isConfirming {
+                    Button("연결 해제") { isConfirming = true }
+                        .buttonStyle(QuietButton(isRaised: isPointed))
+                        .accessibilityLabel("\(account.ai.name) 연결 해제")
+                }
             case .disconnected:
                 Button(account.awaitsLogin ? "다시 복사" : "로그인 명령 복사") { account.copyLoginCommand() }
                     .buttonStyle(QuietButton(isRaised: true))

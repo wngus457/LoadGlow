@@ -252,7 +252,8 @@ struct AccountToggle: View {
 
 struct AppSettings: View {
     let accounts: [AIAccount]
-    @State private var enabled = SMAppService.mainApp.status == .enabled
+    /// Read when the panel appears. As a default value here, it would ask the system again on every redraw.
+    @State private var enabled = false
     @State private var problem: String?
 
     var body: some View {

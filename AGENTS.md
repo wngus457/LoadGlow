@@ -65,6 +65,8 @@ open build/LoadGlow.app     # 실행
 - Claude·Codex 로그 형식은 공식 지원 대상이 아니라 바뀔 수 있다. 해석하지 못하면 0이 아니라 "토큰을 읽을 수 없음"으로 표시한다.
 - Claude의 5시간 한도는 `/usage`에 `Current session`으로 나온다. 이 줄이 아예 없는 계정도 있다(Max에서 확인).
 - Finder에서 연 앱에는 셸의 `PATH`가 없다. CLI는 `AI.toolFolders`에서 찾는다.
+- CLI 출력은 파이프가 아니라 임시 파일로 받는다. CLI가 띄운 프로세스가 남으면 파이프가 닫히지 않아 갱신이 영원히 멈춘다.
+- 사용량을 못 읽으면 이전 값을 유지하고 1, 2, 4, 8분 뒤 다시 읽는다. 5번 연속 실패하면 `–`로 표시한다.
 - `codex app-server`는 입력이 닫히면 끝난다. 답이 올 때까지 열어 두고, `F_SETNOSIGPIPE`를 유지한다.
 - 앱 소유자를 찾는 `responsibility_get_pid_responsible_for_pid`는 비공개 API다. App Store에는 낼 수 없다.
 

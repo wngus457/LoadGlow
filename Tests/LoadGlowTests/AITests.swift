@@ -22,6 +22,11 @@ final class AITests: XCTestCase {
         XCTAssertEqual(Usage(fiveHours: 0.1).shown(for: .week), .fiveHours)
     }
 
+    func testRetriesSlowDown() {
+        // Just under whole minutes, because the account is checked once a minute.
+        XCTAssertEqual([1, 2, 3, 4, 5, 50].map(retryDelay), [55, 115, 235, 475, 895, 895])
+    }
+
     func testLoginCommandSurvivesTheShell() throws {
         // The shell must hand over the folder unchanged, or the login would land somewhere the app does not look.
         let home = "/tmp/It's a \"$HOME\" folder"

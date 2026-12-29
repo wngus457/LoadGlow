@@ -23,6 +23,9 @@ struct Usage: Equatable {
     }
 }
 
+/// Seconds until the next try: about 1, 2, 4 and 8 minutes, then 15. Accounts without limits fail every time.
+func retryDelay(after failures: Int) -> Double { min(60 * pow(2, Double(failures - 1)), 900) - 5 }
+
 /// Reads "Current session: 3% used · ..." and "Current week (all models): 21% used · ...", as printed by Claude Code's
 /// /usage. The session is the five-hour limit, and some plans do not have it.
 func claudeUsage(in output: String) -> Usage? {
@@ -108,6 +111,8 @@ final class AIAccount: ObservableObject {
 
     private let executable: URL?
     private var askedAt: Date?
+    /// Readings that failed in a row, for example because the Mac just woke up without a network.
+    private var failures = 0
     private var isUpdating = false
     private var task: Task<Void, Never>?
 
@@ -137,7 +142,7 @@ final class AIAccount: ObservableObject {
         // The five-hour limit can start over while nothing is used, so an idle account is asked too, only less often.
         // Codex answers in a tenth of a second and leaves no sign of recent use, so it is always asked.
         let wasUsed = askedAt.map { lastUse > $0 } ?? true || ai == .codex
-        let isDue = age > 900 || age > 300 && wasUsed
+        let isDue = failures > 0 ? panelOpened || age > retryDelay(after: failures) : age > 900 || age > 300 && wasUsed
         guard isDue || panelOpened || awaitsLogin else { return }
 
         let status = switch ai {
@@ -145,14 +150,17 @@ final class AIAccount: ObservableObject {
         case .codex: await askCodex("account/read")
         }
         let (newConnection, newEmail) = Self.login(of: ai, from: status)
+        guard newConnection != .unknown else { return noteFailure() }
         let isChanged = newConnection != connection || newEmail != email
+        // The old numbers may be another account's.
+        if isChanged { usage = nil }
         connection = newConnection
         email = newEmail
         if newConnection == .connected { awaitsLogin = false }
         guard isDue || isChanged else { return }
 
         askedAt = Date()
-        guard newConnection == .connected else { return usage = nil }
+        guard newConnection == .connected else { return failures = 0 }
         let answer: Usage?
         switch ai {
         case .claude:
@@ -164,7 +172,16 @@ final class AIAccount: ObservableObject {
             answer = await askCodex("account/rateLimits/read").flatMap(codexUsage)
         }
         guard connection == .connected else { return }
+        guard let answer else { return noteFailure() }
+        failures = 0
         usage = answer
+    }
+
+    /// Keeps the last numbers through a short failure, but not so long that they mislead.
+    private func noteFailure() {
+        askedAt = Date()
+        failures += 1
+        if failures > 4 { usage = nil }
     }
 
     /// The app only hands over the command. Anthropic does not let other apps offer Claude's login, so the user runs it.
@@ -194,6 +211,7 @@ final class AIAccount: ObservableObject {
         email = nil
         usage = nil
         askedAt = nil
+        failures = 0
         while isUpdating { try? await Task.sleep(for: .milliseconds(100)) }
         await update()
     }
@@ -236,6 +254,8 @@ final class AIAccount: ObservableObject {
         let limit = Task {
             try await Task.sleep(for: .seconds(30))
             process.terminate()
+            // If a script started the server, only this ends the server itself.
+            try? input.fileHandleForWriting.close()
         }
         defer {
             limit.cancel()
@@ -262,23 +282,37 @@ final class AIAccount: ObservableObject {
 
     private func run(_ arguments: [String]) async -> Answer? {
         guard let process = makeProcess(arguments) else { return nil }
-        let output = Pipe(), errors = Pipe()
+        // Files and not pipes: a pipe stays open while anything the command started still runs, and reading it would
+        // never end. They are deleted right away and live on only through these handles.
+        guard let output = Self.temporaryFile(), let errors = Self.temporaryFile() else { return nil }
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
         process.standardError = errors
-        guard (try? process.run()) != nil else { return nil }
 
         let limit = Task {
             try await Task.sleep(for: .seconds(30))
-            process.terminate()
+            if process.isRunning { process.terminate() }
+            try await Task.sleep(for: .seconds(3))
+            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
         }
         defer { limit.cancel() }
-        // Both pipes are drained at once, or a full one would block the command.
-        async let outputData = Task.detached { output.fileHandleForReading.readDataToEndOfFile() }.value
-        async let errorData = Task.detached { errors.fileHandleForReading.readDataToEndOfFile() }.value
-        let (text, errorText) = await (String(decoding: outputData, as: UTF8.self), String(decoding: errorData, as: UTF8.self))
-        await Task.detached { process.waitUntilExit() }.value
-        return Answer(succeeded: process.terminationStatus == 0, output: text, errors: errorText)
+        let hasRun = await withCheckedContinuation { done in
+            process.terminationHandler = { _ in done.resume(returning: true) }
+            do { try process.run() } catch { done.resume(returning: false) }
+        }
+        guard hasRun else { return nil }
+        func text(_ file: FileHandle) -> String {
+            try? file.seek(toOffset: 0)
+            return String(decoding: (try? file.readToEnd()) ?? Data(), as: UTF8.self)
+        }
+        return Answer(succeeded: process.terminationStatus == 0, output: text(output), errors: text(errors))
+    }
+
+    private static func temporaryFile() -> FileHandle? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { return nil }
+        defer { try? FileManager.default.removeItem(at: url) }
+        return try? FileHandle(forUpdating: url)
     }
 
     private func makeProcess(_ arguments: [String]) -> Process? {
