@@ -5,6 +5,7 @@ struct AccountRow: View {
     @ObservedObject var account: AIAccount
     @ObservedObject var agents: AgentMonitor
     @State private var isPointed = false
+    @State private var pointedLimit: LimitChoice?
     @State private var isConfirming = false
 
     /// The three most recent, by name so that rows do not trade places.
@@ -86,6 +87,7 @@ struct AccountRow: View {
         HStack(spacing: 2) {
             ForEach(available, id: \.self) { choice in
                 let isChosen = choice == usage.shown(for: account.limit), name = usage.name(of: choice)
+                let isPointed = pointedLimit == choice
                 let text = Text("\(name) \(percent(usage[choice] ?? 0))%")
                     .font(.system(size: 12).monospacedDigit())
                     .lineLimit(1)
@@ -94,13 +96,16 @@ struct AccountRow: View {
                 if available.count > 1 {
                     Button { account.limit = choice } label: {
                         text
-                            .opacity(isChosen ? 1 : 0.7)
+                            .opacity(isChosen || isPointed ? 1 : 0.7)
                             .padding(.horizontal, 6)
                             .frame(height: 18)
-                            .background(RoundedRectangle(cornerRadius: 5).fill(Color.ink.opacity(isChosen ? 0.18 : 0.05)))
+                            .background(RoundedRectangle(cornerRadius: 5)
+                                .fill(Color.ink.opacity(isPointed ? (isChosen ? 0.35 : 0.25) : isChosen ? 0.18 : 0.05)))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    // The next button can report the pointer before this one reports that it left.
+                    .onHover { if $0 { pointedLimit = choice } else if pointedLimit == choice { pointedLimit = nil } }
                     .help(localized("Shows the \(name) limit in the menu bar."))
                     .accessibilityLabel(localized("Show the \(account.ai.name) \(name) limit in the menu bar"))
                     .accessibilityAddTraits(isChosen ? .isSelected : [])
