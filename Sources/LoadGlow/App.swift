@@ -114,10 +114,16 @@ private func draw(_ icon: NSImage, in rect: NSRect, glow: (level: Double, color:
 func menuBarImage(_ readings: [Reading]) -> NSImage {
     // macOS hides an item that does not fit beside the notch, so more than three readings are stacked in two rows.
     let rows = readings.count > 3 ? 2 : 1
-    let fontSize: CGFloat = rows == 2 ? 9.5 : 12
+    // The fewer readings, the more room each one has.
+    let (iconSize, fontSize): (CGFloat, CGFloat) = switch readings.count {
+    case 1: (17, 14)
+    case 2: (16, 13.5)
+    case 3: (15, 13)
+    default: (11, 10.5)
+    }
     let font = NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .medium)
     let drawn = readings.map { reading in
-        (icon: reading.icon(rows == 2 ? 9 : 12),
+        (icon: reading.icon(iconSize),
          text: NSAttributedString(string: reading.text, attributes: [.font: font, .foregroundColor: NSColor.labelColor]),
          glow: reading.glow, restingColor: reading.restingColor)
     }
@@ -128,7 +134,7 @@ func menuBarImage(_ readings: [Reading]) -> NSImage {
         return (cells: cells, iconWidth: cells.map(\.icon.size.width).max()!,
                 textWidth: max(minTextWidth, cells.map { $0.text.size().width }.max()!))
     }
-    let iconGap: CGFloat = 3, columnGap: CGFloat = 6, height: CGFloat = 22
+    let iconGap: CGFloat = 3, columnGap: CGFloat = 6, height: CGFloat = 24
     let width = columns.reduce(-columnGap) { $0 + $1.iconWidth + iconGap + $1.textWidth + columnGap }
 
     let image = NSImage(size: NSSize(width: ceil(width), height: height), flipped: false) { _ in
