@@ -16,7 +16,7 @@ A macOS menu bar app that shows CPU, memory, and AI usage at a glance. The heavi
 
 ### Menu bar
 
-<img src="docs/menubar.png" width="720" alt="Menu bar icons when idle, at medium load, and busy, from left to right. The busier it is, the more color the icons show">
+<img src="docs/menubar-tokens.png" width="720" alt="Menu bar icons when idle, at medium load, and busy, from left to right. The busier it is, the more color the icons show">
 
 From left to right: idle, medium load, and busy. The top row is a dark menu bar and the bottom row a light one.
 
