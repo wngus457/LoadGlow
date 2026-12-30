@@ -38,6 +38,8 @@ open build/LoadGlow.app     # 실행
 | `Localized.swift` | 표시 언어 고르기, 문구 찾기(`localized`) |
 | `Style.swift` | 번지는 색(`Stain`), 버튼(`QuietButton`), 행 강조 |
 
+다운로드 페이지(GitHub Pages)는 `docs/{index,ko/index,ja/index}.html`이고 `docs/page.css`·`page.js`를 함께 쓴다. 문구나 구조를 바꾸면 셋 다 고친다. 스크린샷은 README와 같은 파일이다.
+
 화면 문구는 `Localization/{en,ko,ja}.lproj/Localizable.strings`, 앱 아이콘은 `AppIcon.icns`, DMG 창의 배경과 배치는 `Installer/`(`DS_Store`는 Python `ds_store`로 만든 파일. 볼륨 이름 `LoadGlow`와 파일 이름이 바뀌면 다시 만든다), `Info.plist`는 `build-app.sh` 안에 있다.
 
 ## 정한 동작

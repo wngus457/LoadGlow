@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LoadGlow：CPU、メモリ、AIの使用量がわかるMacのメニューバーアプリ</title>
+  <meta name="description" content="CPU、メモリ、Claude、Codexの使用量を表示する無料のmacOSメニューバーアプリです。使用量が多いほど色が広がります。">
+  <meta property="og:title" content="LoadGlow：CPU、メモリ、AIの使用量がわかるMacのメニューバーアプリ">
+  <meta property="og:description" content="CPU、メモリ、Claude、Codexの使用量を表示する無料のmacOSメニューバーアプリです。使用量が多いほど色が広がります。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://wngus457.github.io/LoadGlow/ja/">
+  <meta property="og:image" content="https://wngus457.github.io/LoadGlow/menubar-tokens.png">
+  <link rel="canonical" href="https://wngus457.github.io/LoadGlow/ja/">
+  <link rel="alternate" hreflang="en" href="https://wngus457.github.io/LoadGlow/">
+  <link rel="alternate" hreflang="ko" href="https://wngus457.github.io/LoadGlow/ko/">
+  <link rel="alternate" hreflang="ja" href="https://wngus457.github.io/LoadGlow/ja/">
+  <link rel="icon" href="../icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;700&amp;display=swap">
+  <link rel="stylesheet" href="../page.css">
+  <script src="../page.js" defer></script>
+</head>
+<body>
+  <!-- Drawn for this page. page.js changes the glow and the lit tokens. -->
+  <svg class="defs" aria-hidden="true">
+    <radialGradient id="cpu-glow"><stop offset=".3" stop-color="var(--cpu)"/><stop offset=".7" stop-color="var(--cpu)" stop-opacity="0"/></radialGradient>
+    <radialGradient id="memory-glow"><stop offset=".47" stop-color="var(--memory)"/><stop offset=".87" stop-color="var(--memory)" stop-opacity="0"/></radialGradient>
+    <mask id="cpu-shape">
+      <path fill="#fff" d="M6.6 1h1.8v22H6.6zM11.1 1h1.8v22h-1.8zM15.6 1h1.8v22h-1.8zM1 6.6h22v1.8H1zM1 11.1h22v1.8H1zM1 15.6h22v1.8H1z"/>
+      <rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3" fill="#fff"/>
+      <rect x="7.2" y="7.2" width="9.6" height="9.6" rx="1.8"/>
+      <rect x="9" y="9" width="6" height="6" rx=".8" fill="#fff"/>
+    </mask>
+    <mask id="memory-shape">
+      <path fill="#fff" d="M4.1 3h1.8v18H4.1zM7.6 3h1.8v18H7.6zM11.1 3h1.8v18h-1.8zM14.6 3h1.8v18h-1.8zM18.1 3h1.8v18h-1.8z"/>
+      <rect x="1" y="5" width="22" height="14" rx="3.2" fill="#fff"/>
+    </mask>
+    <symbol id="cpu" viewBox="0 0 24 24"><g mask="url(#cpu-shape)"><rect x="1" y="1" width="22" height="22" fill="currentColor"/><rect x="1" y="1" width="22" height="22" fill="url(#cpu-glow)"/></g></symbol>
+    <symbol id="memory" viewBox="0 0 24 24"><g mask="url(#memory-shape)"><rect x="1" y="3" width="22" height="18" fill="currentColor"/><rect x="1" y="3" width="22" height="18" fill="url(#memory-glow)"/></g></symbol>
+    <symbol id="tokens" viewBox="0 0 24 24" fill="currentColor"><rect class="token lit" x=".8" y="18.6" width="20" height="3.9" rx="1.95"/><rect class="token lit" x="3" y="12.9" width="20" height="3.9" rx="1.95"/><rect class="token" x="1.4" y="7.2" width="20" height="3.9" rx="1.95"/><rect class="token" x="3.2" y="1.5" width="20" height="3.9" rx="1.95"/></symbol>
+  </svg>
+
+  <header class="menubar">
+    <nav aria-label="メインメニュー">
+      <a class="brand" href="#top"><img src="../icon.png" width="24" height="24" alt=""><span>LoadGlow</span></a>
+      <a href="#install">インストール</a>
+      <a href="https://github.com/wngus457/LoadGlow">GitHub</a>
+    </nav>
+    <div class="status">
+      <div class="item" aria-hidden="true">
+        <svg><use href="#cpu"/></svg><span data-reading="cpu">46%</span><svg class="claude"><use href="#tokens"/></svg><span>42%</span>
+        <svg><use href="#memory"/></svg><span data-reading="memory">62%</span><svg class="codex"><use href="#tokens"/></svg><span>37%</span>
+      </div>
+      <nav class="langs" aria-label="言語">
+          <a href="../?en" hreflang="en" lang="en">English</a>
+          <a href="../ko/" hreflang="ko" lang="ko">한국어</a>
+          <a href="./" hreflang="ja" lang="ja" aria-current="page">日本語</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="stage">
+      <section class="hero" data-part="all">
+        <h1><span class="stain by-cpu">Macが忙しいほど</span> <span class="stain by-memory">色が広がります</span></h1>
+        <p class="lead">LoadGlowは、CPU、メモリ、Claude、Codexの使用量をメニューバーに表示します。クリックすると、何が多く使っているのかがわかります。</p>
+        <div class="get">
+          <a class="button" href="https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.dmg">macOS版をダウンロード</a>
+          <p>無料のオープンソースアプリです。macOS 13以降、AppleシリコンとIntel Macに対応しています。</p>
+        </div>
+        <div class="demo">
+          <ul class="readings">
+            <li><svg aria-hidden="true"><use href="#cpu"/></svg><b data-reading="cpu">46%</b><span>CPU</span></li>
+            <li><svg aria-hidden="true"><use href="#memory"/></svg><b data-reading="memory">62%</b><span>メモリ</span></li>
+            <li><svg class="claude" aria-hidden="true"><use href="#tokens"/></svg><b>42%</b><span>Claude</span></li>
+            <li><svg class="codex" aria-hidden="true"><use href="#tokens"/></svg><b>37%</b><span>Codex</span></li>
+          </ul>
+          <div class="load">
+            <span>低負荷</span>
+            <input type="range" id="load" min="0" max="100" value="50" aria-label="負荷を変えてみてください" data-memory="メモリ">
+            <span>高負荷</span>
+          </div>
+          <p class="legend">CPUとメモリは、使用率が高いほど色が広がります。ClaudeとCodexは、直近1分間に使ったトークンが多いほど、トークンの山が下から点灯します。横の数字は上限の使用率です。</p>
+        </div>
+      </section>
+
+      <div class="panel-column">
+        <div class="panel">
+          <picture><source srcset="../panel-dark-ja.png" media="(prefers-color-scheme: dark)"><img src="../panel-light-ja.png" width="332" height="666" alt="LoadGlowのパネル。CPUとメモリを多く使うアプリを5個ずつと、ClaudeとCodexの上限、セッションごとのトークンを表示する"></picture>
+          <picture class="other-look"><source srcset="../panel-light-ja.png" media="(prefers-color-scheme: dark)"><img src="../panel-dark-ja.png" width="332" height="666" alt=""></picture>
+          <div class="focus"></div>
+        </div>
+      </div>
+
+      <div class="parts">
+        <section class="part" data-part="apps">
+          <h2 class="stain" style="--dye: var(--cpu)">負荷の高いアプリを見つけて終了</h2>
+          <p>CPUとメモリを多く使うアプリを5個ずつ表示し、その場で終了できます。5秒以内に終了しない場合は「強制終了」ボタンが表示されます。</p>
+          <p>アプリ一覧のCPUは、アクティビティモニタと同じく1コアが100%です。</p>
+        </section>
+        <section class="part" data-part="ai">
+          <h2 class="stain" style="--dye: var(--claude)">ClaudeとCodexの上限をまとめて確認</h2>
+          <p>5時間の上限と週間の上限をどれだけ使ったかを表示します。メニューバーに出す上限はAIごとに選べます。直近5分以内に使ったセッションは、トークンの使用量も表示します。</p>
+          <p>Claude CodeまたはCodex CLIが必要です。アプリ専用のログインを使うため、ターミナルのログインは変わりません。どちらもなくても、CPUとメモリは確認できます。</p>
+        </section>
+        <section class="part" data-part="settings">
+          <h2 class="stain" style="--dye: var(--memory)">メニューバーには必要なものだけ</h2>
+          <p>CPU、メモリ、Claude、Codexを1つずつオン・オフできます。Macへのログイン時に自動で起動することもできます。</p>
+        </section>
+        <section class="part" data-part="looks">
+          <h2 class="stain" style="--dye: var(--ink)">ライトモードとダークモード</h2>
+          <p>Macの外観モードに合わせて色が変わります。日本語、英語、韓国語に対応しています。</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="install" id="install">
+      <h2>インストール</h2>
+      <div class="ways">
+        <div>
+          <h3>アプリをダウンロード</h3>
+          <ol>
+            <li>LoadGlow.dmgをダウンロードして開きます。</li>
+            <li>LoadGlowをApplicationsフォルダにドラッグします。</li>
+            <li>「アプリケーション」フォルダからLoadGlowを開きます。</li>
+          </ol>
+          <a class="button" href="https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.dmg">macOS版をダウンロード</a>
+        </div>
+        <div>
+          <h3>Homebrewでインストール</h3>
+          <pre>brew tap wngus457/loadglow https://github.com/wngus457/LoadGlow
+brew install --cask wngus457/loadglow/loadglow</pre>
+          <button class="copy" type="button" data-copied="コピーしました" aria-live="polite">コマンドをコピー</button>
+        </div>
+      </div>
+      <p class="after">Appleの公証を受けたアプリです。1日に1回新しいバージョンを確認し、パネルの一番下からアップデートできます。</p>
+    </section>
+
+    <section class="privacy">
+      <h2>セッションのログはMacの外に出ません</h2>
+      <p>LoadGlowはログをこのMacの中だけで読み取り、外部には送信しません。上限とログイン状態は、インストール済みの<code>claude</code>と<code>codex</code>コマンドで確認します。その際、両ツールがそれぞれのサーバーと通信します。新しいバージョンを確認するため、1日に1回GitHubに接続します。</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>LoadGlowは、AnthropicおよびOpenAIとは関係のない非公式アプリです。両社が制作・保証するものではありません。ClaudeとCodexは、それぞれAnthropicとOpenAIの商標です。</p>
+    <p>画像のアプリの使用量、アカウント、セッションはサンプルデータです。</p>
+    <p><a href="https://github.com/wngus457/LoadGlow/blob/master/README.ja.md">GitHubでソースコードと詳しい説明を見る</a>, <a href="https://github.com/wngus457/LoadGlow/blob/master/LICENSE">MITライセンス</a></p>
+  </footer>
+</body>
+</html>

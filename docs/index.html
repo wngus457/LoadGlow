@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LoadGlow: CPU, memory, and AI usage in your Mac menu bar</title>
+  <script>
+    // Same rule as the app: the first language decides. The language links add ?en to stay on this page.
+    const first = navigator.language.slice(0, 2)
+    if ((first === 'ko' || first === 'ja') && !new URLSearchParams(location.search).has('en')) location.replace(first + '/')
+  </script>
+  <meta name="description" content="A free macOS menu bar app that shows CPU, memory, Claude, and Codex usage. The heavier the use, the further the color spreads.">
+  <meta property="og:title" content="LoadGlow: CPU, memory, and AI usage in your Mac menu bar">
+  <meta property="og:description" content="A free macOS menu bar app that shows CPU, memory, Claude, and Codex usage. The heavier the use, the further the color spreads.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://wngus457.github.io/LoadGlow/">
+  <meta property="og:image" content="https://wngus457.github.io/LoadGlow/menubar-tokens.png">
+  <link rel="canonical" href="https://wngus457.github.io/LoadGlow/">
+  <link rel="alternate" hreflang="en" href="https://wngus457.github.io/LoadGlow/">
+  <link rel="alternate" hreflang="ko" href="https://wngus457.github.io/LoadGlow/ko/">
+  <link rel="alternate" hreflang="ja" href="https://wngus457.github.io/LoadGlow/ja/">
+  <link rel="icon" href="icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&amp;display=swap">
+  <link rel="stylesheet" href="page.css">
+  <script src="page.js" defer></script>
+</head>
+<body>
+  <!-- Drawn for this page. page.js changes the glow and the lit tokens. -->
+  <svg class="defs" aria-hidden="true">
+    <radialGradient id="cpu-glow"><stop offset=".3" stop-color="var(--cpu)"/><stop offset=".7" stop-color="var(--cpu)" stop-opacity="0"/></radialGradient>
+    <radialGradient id="memory-glow"><stop offset=".47" stop-color="var(--memory)"/><stop offset=".87" stop-color="var(--memory)" stop-opacity="0"/></radialGradient>
+    <mask id="cpu-shape">
+      <path fill="#fff" d="M6.6 1h1.8v22H6.6zM11.1 1h1.8v22h-1.8zM15.6 1h1.8v22h-1.8zM1 6.6h22v1.8H1zM1 11.1h22v1.8H1zM1 15.6h22v1.8H1z"/>
+      <rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3" fill="#fff"/>
+      <rect x="7.2" y="7.2" width="9.6" height="9.6" rx="1.8"/>
+      <rect x="9" y="9" width="6" height="6" rx=".8" fill="#fff"/>
+    </mask>
+    <mask id="memory-shape">
+      <path fill="#fff" d="M4.1 3h1.8v18H4.1zM7.6 3h1.8v18H7.6zM11.1 3h1.8v18h-1.8zM14.6 3h1.8v18h-1.8zM18.1 3h1.8v18h-1.8z"/>
+      <rect x="1" y="5" width="22" height="14" rx="3.2" fill="#fff"/>
+    </mask>
+    <symbol id="cpu" viewBox="0 0 24 24"><g mask="url(#cpu-shape)"><rect x="1" y="1" width="22" height="22" fill="currentColor"/><rect x="1" y="1" width="22" height="22" fill="url(#cpu-glow)"/></g></symbol>
+    <symbol id="memory" viewBox="0 0 24 24"><g mask="url(#memory-shape)"><rect x="1" y="3" width="22" height="18" fill="currentColor"/><rect x="1" y="3" width="22" height="18" fill="url(#memory-glow)"/></g></symbol>
+    <symbol id="tokens" viewBox="0 0 24 24" fill="currentColor"><rect class="token lit" x=".8" y="18.6" width="20" height="3.9" rx="1.95"/><rect class="token lit" x="3" y="12.9" width="20" height="3.9" rx="1.95"/><rect class="token" x="1.4" y="7.2" width="20" height="3.9" rx="1.95"/><rect class="token" x="3.2" y="1.5" width="20" height="3.9" rx="1.95"/></symbol>
+  </svg>
+
+  <header class="menubar">
+    <nav aria-label="Main">
+      <a class="brand" href="#top"><img src="icon.png" width="24" height="24" alt=""><span>LoadGlow</span></a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/wngus457/LoadGlow">GitHub</a>
+    </nav>
+    <div class="status">
+      <div class="item" aria-hidden="true">
+        <svg><use href="#cpu"/></svg><span data-reading="cpu">46%</span><svg class="claude"><use href="#tokens"/></svg><span>42%</span>
+        <svg><use href="#memory"/></svg><span data-reading="memory">62%</span><svg class="codex"><use href="#tokens"/></svg><span>37%</span>
+      </div>
+      <nav class="langs" aria-label="Language">
+          <a href="./?en" hreflang="en" lang="en" aria-current="page">English</a>
+          <a href="./ko/" hreflang="ko" lang="ko">한국어</a>
+          <a href="./ja/" hreflang="ja" lang="ja">日本語</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="stage">
+      <section class="hero" data-part="all">
+        <h1><span class="stain by-cpu">The busier your Mac,</span> <span class="stain by-memory">the more it glows</span></h1>
+        <p class="lead">LoadGlow shows CPU, memory, Claude, and Codex usage in the menu bar. Click it to see what is using the most.</p>
+        <div class="get">
+          <a class="button" href="https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.dmg">Download for macOS</a>
+          <p>Free and open source. For macOS 13 or later, on Apple silicon and Intel.</p>
+        </div>
+        <div class="demo">
+          <ul class="readings">
+            <li><svg aria-hidden="true"><use href="#cpu"/></svg><b data-reading="cpu">46%</b><span>CPU</span></li>
+            <li><svg aria-hidden="true"><use href="#memory"/></svg><b data-reading="memory">62%</b><span>Memory</span></li>
+            <li><svg class="claude" aria-hidden="true"><use href="#tokens"/></svg><b>42%</b><span>Claude</span></li>
+            <li><svg class="codex" aria-hidden="true"><use href="#tokens"/></svg><b>37%</b><span>Codex</span></li>
+          </ul>
+          <div class="load">
+            <span>Idle</span>
+            <input type="range" id="load" min="0" max="100" value="50" aria-label="Try changing the load" data-memory="Memory">
+            <span>Busy</span>
+          </div>
+          <p class="legend">For CPU and memory, color spreads as usage goes up. For Claude and Codex, the stack lights up with the tokens used in the last minute, and the number is how much of your limit is used.</p>
+        </div>
+      </section>
+
+      <div class="panel-column">
+        <div class="panel">
+          <picture><source srcset="panel-dark-en.png" media="(prefers-color-scheme: dark)"><img src="panel-light-en.png" width="332" height="666" alt="LoadGlow panel with the five apps using the most CPU and memory, and the limits and tokens per session of Claude and Codex"></picture>
+          <picture class="other-look"><source srcset="panel-light-en.png" media="(prefers-color-scheme: dark)"><img src="panel-dark-en.png" width="332" height="666" alt=""></picture>
+          <div class="focus"></div>
+        </div>
+      </div>
+
+      <div class="parts">
+        <section class="part" data-part="apps">
+          <h2 class="stain" style="--dye: var(--cpu)">Find the heavy app and quit it</h2>
+          <p>See the five apps using the most CPU and the five using the most memory, and quit any of them right there. If an app has not quit after 5 seconds, a Force Quit button appears.</p>
+          <p>CPU in the list counts one core as 100%, as in Activity Monitor.</p>
+        </section>
+        <section class="part" data-part="ai">
+          <h2 class="stain" style="--dye: var(--claude)">Claude and Codex limits in one place</h2>
+          <p>See how much of your 5-hour and weekly limits is used, and choose which one the menu bar shows for each AI. Sessions used in the last 5 minutes also show their tokens.</p>
+          <p>This needs Claude Code or Codex CLI. LoadGlow has its own logins, so the ones in Terminal do not change. CPU and memory work without either.</p>
+        </section>
+        <section class="part" data-part="settings">
+          <h2 class="stain" style="--dye: var(--memory)">Keep only what you need in the menu bar</h2>
+          <p>Turn CPU, memory, Claude, and Codex on or off one by one. You can also have LoadGlow open when you log in.</p>
+        </section>
+        <section class="part" data-part="looks">
+          <h2 class="stain" style="--dye: var(--ink)">Follows light and dark mode</h2>
+          <p>The colors change with your Mac. LoadGlow is available in English, Korean, and Japanese.</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="install" id="install">
+      <h2>Install</h2>
+      <div class="ways">
+        <div>
+          <h3>Download the app</h3>
+          <ol>
+            <li>Download LoadGlow.dmg and open it.</li>
+            <li>Drag LoadGlow to the Applications folder.</li>
+            <li>Open LoadGlow from Applications.</li>
+          </ol>
+          <a class="button" href="https://github.com/wngus457/LoadGlow/releases/latest/download/LoadGlow.dmg">Download for macOS</a>
+        </div>
+        <div>
+          <h3>Use Homebrew</h3>
+          <pre>brew tap wngus457/loadglow https://github.com/wngus457/LoadGlow
+brew install --cask wngus457/loadglow/loadglow</pre>
+          <button class="copy" type="button" data-copied="Copied" aria-live="polite">Copy commands</button>
+        </div>
+      </div>
+      <p class="after">The app is notarized by Apple. It checks for a new version once a day, and you can update from the bottom of the panel.</p>
+    </section>
+
+    <section class="privacy">
+      <h2>Your session logs stay on your Mac</h2>
+      <p>LoadGlow reads the logs only on this Mac and sends them nowhere. It checks limits and login state with the <code>claude</code> and <code>codex</code> commands you installed, which talk to their own servers when it does. Once a day it contacts GitHub to look for a new version.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>LoadGlow is an unofficial app. It is not made, endorsed, or supported by Anthropic or OpenAI. Claude and Codex are trademarks of Anthropic and OpenAI.</p>
+    <p>The app usage, accounts, and sessions in the pictures are sample data.</p>
+    <p><a href="https://github.com/wngus457/LoadGlow">Source code and details on GitHub</a>, <a href="https://github.com/wngus457/LoadGlow/blob/master/LICENSE">MIT License</a></p>
+  </footer>
+</body>
+</html>
