@@ -177,11 +177,32 @@ pre {
 .privacy p { margin-top: 14px; max-width: 42em; }
 footer { padding: 0 var(--gutter) 56px; color: var(--quiet); font-size: 14px; }
 footer p { max-width: 54em; margin-top: 8px; }
+.foot-top { margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.foot-top .brand { color: var(--ink); font-size: 16px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--ink); }
+.copyright { margin-top: 20px; }
+
+/* A link to Looper, made like a row in the panel: dye spreads from the left when pointed at. */
+.looper {
+  position: relative; isolation: isolate; overflow: hidden;
+  width: fit-content; max-width: 100%; margin-top: 28px; padding: 9px 10px 9px 14px;
+  display: flex; align-items: center; gap: 12px;
+  border-radius: 10px; background: var(--tint); color: var(--ink); line-height: 1.4; text-decoration: none;
+}
+.looper::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 auto 0 -30px; width: 90%;
+  background: linear-gradient(90deg, var(--cpu) 35%, transparent); opacity: .45;
+  transform: scaleX(.12); transform-origin: left; filter: blur(9px); transition: transform .5s ease-out;
+}
+.looper:hover::before, .looper:focus-visible::before { transform: none; }
+.looper b { margin-right: 6px; }
+.view { margin-left: 12px; padding: 3px 11px; border-radius: 6px; background: var(--tint); font-weight: 500; white-space: nowrap; }
+.looper:hover .view { background: var(--ink); color: var(--ramie); }
 
 @media (max-width: 900px) {
   .menubar { display: flex; justify-content: space-between; column-gap: 16px; }
   .menubar nav:first-child a:not(.brand) { display: none; }
-  .brand span { display: none; }
+  .menubar .brand span { display: none; }
   .status { gap: 18px; }
   .langs { gap: 10px; font-size: 13px; }
   .stage { display: block; }
